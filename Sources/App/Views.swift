@@ -309,6 +309,7 @@ struct CharacterColumn: View {
     func row(_ c: Character, names: [String: String]) -> some View {
         CharRow(c: c, voiceName: c.voiceID.flatMap { names[$0] }, selected: s.characterID == c.id || s.multi.contains(c.id)).equatable()
             .contentShape(Rectangle()).onTapGesture { click(c) }.contextMenu { menu(c) }.accessibilityAddTraits(.isButton)
+            .accessibilityAction { click(c) }       // VoiceOver et pilotage : « appuyer » sélectionne le personnage
     }
 }
 
