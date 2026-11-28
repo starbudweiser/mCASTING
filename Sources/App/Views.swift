@@ -6,8 +6,9 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @ObservedObject var s = AppState.shared
     @ObservedObject var setup = SetupModel.shared
+    @ObservedObject var tour = Tour.shared
     var body: some View {
-        Group { if setup.open { SetupWizard() } else { main } }
+        Group { if setup.open { SetupWizard() } else { main.overlayPreferenceValue(TourAnchorKey.self) { a in if tour.active { TourOverlay(anchors: a) } } } }
         .ignoresSafeArea(.container, edges: .top)
         .background(Flat.bg).foregroundStyle(Flat.text).font(.system(size: 13)).tint(Flat.acc)
         .alert(L.t("err.title"), isPresented: Binding(get: { s.error != nil }, set: { if !$0 { s.error = nil } })) { Button("OK") { s.error = nil } } message: { Text(s.error ?? "") }
@@ -89,10 +90,12 @@ struct TopBar: View {
         HStack(spacing: 10) {
             BrandName().padding(.leading, 104)
             Spacer()
-            ComputeStatus()
-            HStack(spacing: 8) { Dot(color: Flat.ok); Text(L.t("bar.mcp")) }.font(.system(size: 12)).foregroundStyle(Flat.text2).lineLimit(1).fixedSize()
-            Text("Qwen3-TTS · " + (s.engineInstalled ? L.t("mod.installed") : L.t("mod.notinstalled"))).font(.system(size: 12)).foregroundStyle(Flat.text2).lineLimit(1).fixedSize()
-            Button { s.screen = .settings } label: { HStack(spacing: 5) { Image(systemName: "gearshape"); Text(L.t("nav.settings")) } }.buttonStyle(FlatButton(small: true))
+            HStack(spacing: 10) {
+                ComputeStatus()
+                HStack(spacing: 8) { Dot(color: Flat.ok); Text(L.t("bar.mcp")) }.font(.system(size: 12)).foregroundStyle(Flat.text2).lineLimit(1).fixedSize()
+                Text("Qwen3-TTS · " + (s.engineInstalled ? L.t("mod.installed") : L.t("mod.notinstalled"))).font(.system(size: 12)).foregroundStyle(Flat.text2).lineLimit(1).fixedSize()
+                Button { s.screen = .settings } label: { HStack(spacing: 5) { Image(systemName: "gearshape"); Text(L.t("nav.settings")) } }.buttonStyle(FlatButton(small: true))
+            }.tourAnchor(.status)
         }.frame(height: 52).padding(.trailing, 18)
         .background { Color.clear.contentShape(Rectangle()).gesture(WindowDragGesture())   // déplacer la fenêtre par la barre
             .onTapGesture(count: 2) { NSApp.keyWindow?.performZoom(nil) } }                    // double-clic : agrandir, comme une barre de titre
@@ -121,6 +124,7 @@ struct NavPanel: View {
                         .background(active == it.0 ? Flat.ctl : .clear, in: RoundedRectangle(cornerRadius: Flat.rc, style: .continuous))
                         .foregroundStyle(active == it.0 ? Flat.text : Flat.text2).fontWeight(active == it.0 ? .semibold : .regular)
                 }.buttonStyle(.plain)
+                .tourAnchor(it.0 == .projects ? .projects : it.0 == .clones ? .clones : it.0 == .lines ? .lines : nil)
             }
             SidebarLangs()
             Spacer()
@@ -203,15 +207,17 @@ struct CastingView: View {
                     Spacer(minLength: 8)
                     // Le bouton montre le dossier mémorisé du projet (orange s'il a disparu) ; clic : le changer.
                     let ok = p.folder.map { FileManager.default.fileExists(atPath: $0) } ?? false
+                    HStack(spacing: 8) {
                     Button { pickFolder(p) } label: {
                         HStack(spacing: 6) { Image(systemName: "folder"); Text(p.folder.map { URL(fileURLWithPath: $0).lastPathComponent } ?? L.t("proj.folder.short")).lineLimit(1).truncationMode(.middle).frame(maxWidth: 180) }
                             .foregroundStyle(p.folder != nil && !ok ? Flat.warn : Flat.text)
                     }.buttonStyle(FlatButton()).help(p.folder.map { (ok ? "" : L.t("proj.folder.missing") + "\n") + $0 } ?? L.t("proj.folder"))
                     Button(L.t("cast.import")) { importFile() }.buttonStyle(FlatButton())
                     Button(L.t("proj.write")) { s.writeCasting() }.buttonStyle(FlatButton(primary: true)).disabled(p.folder == nil).help(p.folder == nil ? L.t("proj.nofolder") : "")
+                    }.tourAnchor(.deliver)
                 }
                 HStack(alignment: .top, spacing: 12) {
-                    CharacterColumn(adding: $adding).frame(width: 280)
+                    CharacterColumn(adding: $adding).frame(width: 280).tourAnchor(.characters)
                     CastingRight()
                 }
             } else {
@@ -355,8 +361,8 @@ struct CastingRight: View {
             Seg(items: [L.t("char.tab.voices"), L.t("char.tab.sheet")], selection: $s.castTab).frame(height: Flat.headRow)
             if let c = s.character {
                 if s.castTab == 0 {
-                    CompactStrip(c: c)
-                    FilterBar(layout: $layout)
+                    CompactStrip(c: c).tourAnchor(.strip)
+                    FilterBar(layout: $layout).tourAnchor(.filters)
                     VoicePane(layout: VoiceLayout(rawValue: layout) ?? .list)
                 } else { CharacterSheet(c: c).id(c.id) }
             } else { Text(L.t("char.none")).foregroundStyle(Flat.text2); Spacer() }
@@ -519,6 +525,7 @@ struct VoicePane: View {
     }
     func item(_ v: Voice, _ cid: String?) -> some View {
         CastingVoiceItem(v: v, info: .of(v, mode: .casting, s, chosenID: cid), layout: layout).equatable()
+            .tourAnchor(v.id == shown.first?.id ? .voice : nil)     // la visite montre la première voix de la liste
     }
 }
 
@@ -1111,6 +1118,8 @@ struct SettingsView: View {
                     Card { VStack(alignment: .leading, spacing: 4) {
                         Header(title: L.t("set.general"))
                         line(L.t("set.lang")) { Text(L.t("set.lang.auto")).foregroundStyle(Flat.text2) }
+                        Divider().overlay(Flat.line)
+                        line(L.t("tour.menu.short")) { Button(L.t("tour.replay")) { Tour.shared.start() }.buttonStyle(FlatButton(small: true)) }
                         Divider().overlay(Flat.line)
                         // Où apparaît l'icône de l'appli : Dock, barre de menus ou les deux (appliqué tout de suite).
                         line(L.t("set.icon")) {

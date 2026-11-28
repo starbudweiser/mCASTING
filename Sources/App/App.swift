@@ -9,6 +9,11 @@ struct McastingApp: App {
         // L'icône de la barre de menus est gérée par `Presence` (réglage Dock / barre de menus / les deux) ;
         // cette scène vide n'existe que parce qu'une appli SwiftUI en demande une.
         MenuBarExtra("mCASTING", isInserted: .constant(false)) { EmptyView() }
+            .commands {
+                CommandGroup(replacing: .help) {
+                    Button(L.t("tour.menu")) { delegate.showMain(); Tour.shared.start() }
+                }
+            }
     }
 }
 
@@ -34,6 +39,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Updater.shared.tick(busy: AppState.shared.busy)
             if !CommandLine.arguments.contains("--silent") { showMain() }     // --silent : essais sans fenêtre au premier plan
             else { showMain(front: false) }
+            if CommandLine.arguments.contains("--tour") { DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { Tour.shared.start() } }   // essais
+            else { Tour.shared.startIfFirstLaunch() }
         }
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { false }
