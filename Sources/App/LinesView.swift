@@ -159,8 +159,9 @@ struct LinesView: View {
     /// Export des répliques affichées : CSV (tableur) ou JSON, selon l'extension choisie.
     func export() {
         let p = NSSavePanel()
-        p.allowedContentTypes = [.commaSeparatedText, .json]; p.nameFieldStringValue = "lines.csv"
+        p.allowedContentTypes = [.commaSeparatedText, .json]; p.nameFieldStringValue = "lines.csv"; PanelDir.prepare(p)
         guard p.runModal() == .OK, let url = p.url else { return }
+        PanelDir.remember(url)
         do {
             if url.pathExtension.lowercased() == "json" {
                 let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]

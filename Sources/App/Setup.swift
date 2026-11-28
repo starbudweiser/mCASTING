@@ -424,6 +424,7 @@ struct SetupWizard: View {
                                 .background(Flat.ctl, in: RoundedRectangle(cornerRadius: Flat.rc, style: .continuous)).help(m.folder ?? "")
                             Button(L.t("su.p.choose")) {
                                 let o = NSOpenPanel(); o.canChooseDirectories = true; o.canChooseFiles = false; o.canCreateDirectories = true
+                                PanelDir.prepare(o, start: m.folder)
                                 if o.runModal() == .OK { m.folder = o.url?.path }
                             }.buttonStyle(FlatButton(small: true))
                         }
@@ -480,6 +481,7 @@ struct SetupWizard: View {
                 Text(L.t("su.d.formats")).foregroundStyle(Flat.text2)
                 Button(L.t("su.d.choose")) {
                     let o = NSOpenPanel(); o.allowedContentTypes = [.json, .commaSeparatedText, .tabSeparatedText, .plainText]
+                    PanelDir.prepare(o, start: m.folder)
                     if o.runModal() == .OK, let u = o.url { m.importDialogues(u) }
                 }.buttonStyle(FlatButton(small: true)).padding(.top, 6)
             }.frame(maxWidth: .infinity).padding(28)

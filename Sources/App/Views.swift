@@ -201,7 +201,12 @@ struct CastingView: View {
                     Tag(title: L.t("cast.n", p.characters.count)); Tag(title: L.t("cast.done", p.castCount), color: Flat.ok)
                     if p.characters.count > p.castCount { Tag(title: L.t("cast.left", p.characters.count - p.castCount), color: Flat.warn) }
                     Spacer(minLength: 8)
-                    Button { pickFolder(p) } label: { HStack(spacing: 6) { Image(systemName: "folder"); Text(L.t("proj.folder.short")) } }.buttonStyle(FlatButton()).help(p.folder ?? L.t("proj.folder"))
+                    // Le bouton montre le dossier mémorisé du projet (orange s'il a disparu) ; clic : le changer.
+                    let ok = p.folder.map { FileManager.default.fileExists(atPath: $0) } ?? false
+                    Button { pickFolder(p) } label: {
+                        HStack(spacing: 6) { Image(systemName: "folder"); Text(p.folder.map { URL(fileURLWithPath: $0).lastPathComponent } ?? L.t("proj.folder.short")).lineLimit(1).truncationMode(.middle).frame(maxWidth: 180) }
+                            .foregroundStyle(p.folder != nil && !ok ? Flat.warn : Flat.text)
+                    }.buttonStyle(FlatButton()).help(p.folder.map { (ok ? "" : L.t("proj.folder.missing") + "\n") + $0 } ?? L.t("proj.folder"))
                     Button(L.t("cast.import")) { importFile() }.buttonStyle(FlatButton())
                     Button(L.t("proj.write")) { s.writeCasting() }.buttonStyle(FlatButton(primary: true)).disabled(p.folder == nil).help(p.folder == nil ? L.t("proj.nofolder") : "")
                 }
@@ -224,9 +229,10 @@ struct CastingView: View {
     }
     func pickFolder(_ p: Project) {
         let o = NSOpenPanel(); o.canChooseDirectories = true; o.canChooseFiles = false; o.canCreateDirectories = true
+        PanelDir.prepare(o, start: p.folder)
         if o.runModal() == .OK, let u = o.url { s.mutate { all in if let i = all.firstIndex(where: { $0.id == p.id }) { all[i].folder = u.path } } }
     }
-    func importFile() { let o = NSOpenPanel(); o.allowedContentTypes = [.json]; if o.runModal() == .OK, let u = o.url { s.importProject(from: u, intoCurrent: true) } }
+    func importFile() { let o = NSOpenPanel(); o.allowedContentTypes = [.json]; PanelDir.prepare(o); if o.runModal() == .OK, let u = o.url { PanelDir.remember(u); s.importProject(from: u, intoCurrent: true) } }
 }
 
 struct EmptyProject: View {
@@ -666,7 +672,7 @@ struct ProjectsView: View {
                 HStack { Image(systemName: "magnifyingglass").foregroundStyle(Flat.text2); TextField(L.t("proj.filter"), text: $filter).textFieldStyle(.plain) }
                     .padding(.horizontal, 11).padding(.vertical, 7).background(Flat.ctl, in: RoundedRectangle(cornerRadius: Flat.rc, style: .continuous)).frame(maxWidth: 300)
                 Spacer()
-                Button(L.t("btn.import")) { let o = NSOpenPanel(); o.allowedContentTypes = [.json]; if o.runModal() == .OK, let u = o.url { s.importProject(from: u) } }.buttonStyle(FlatButton())
+                Button(L.t("btn.import")) { let o = NSOpenPanel(); o.allowedContentTypes = [.json]; PanelDir.prepare(o); if o.runModal() == .OK, let u = o.url { s.importProject(from: u) } }.buttonStyle(FlatButton())
                 Button("＋ " + L.t("proj.new")) { SetupModel.shared.start(quick: SetupState.load().completed) }.buttonStyle(FlatButton(green: true))
             }
             ScrollView(showsIndicators: false) {
@@ -984,8 +990,8 @@ struct CloneView: View {
     }
     private var work: URL { FileManager.default.temporaryDirectory.appendingPathComponent("mcasting-clone") }
     func pickFile() {
-        let o = NSOpenPanel(); o.allowedContentTypes = [.audio, .movie]
-        if o.runModal() == .OK, let u = o.url { useFile(u) }
+        let o = NSOpenPanel(); o.allowedContentTypes = [.audio, .movie]; PanelDir.prepare(o)
+        if o.runModal() == .OK, let u = o.url { PanelDir.remember(u); useFile(u) }
     }
     func useFile(_ u: URL) {
         source = u; label = u.lastPathComponent; start = 0; transcript = ""; message = ""

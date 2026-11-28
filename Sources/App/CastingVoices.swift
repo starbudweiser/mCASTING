@@ -245,3 +245,29 @@ struct CompactStrip: View {
     }
     func set(_ v: String) { s.update(character: c.id) { $0.style = v } }
 }
+
+/// Dossier de départ des fenêtres « Ouvrir / Enregistrer », propre à chaque projet :
+/// le dernier dossier utilisé dans ce projet, sinon le dossier du projet. Passer d'un projet à l'autre ne fait plus rien rechercher.
+@MainActor enum PanelDir {
+    private static let key = "panelDirs"
+    static func url() -> URL? {
+        guard let p = AppState.shared.project else { return nil }
+        let fm = FileManager.default
+        let last = (UserDefaults.standard.dictionary(forKey: key) as? [String: String])?[p.id]
+        for path in [last, p.folder].compactMap({ $0 }) where fm.fileExists(atPath: path) { return URL(fileURLWithPath: path, isDirectory: true) }
+        return nil
+    }
+    /// Prépare la fenêtre (dossier de départ) ; `start` force un dossier précis s'il existe.
+    static func prepare(_ panel: NSSavePanel, start: String? = nil) {
+        if let start, FileManager.default.fileExists(atPath: start) { panel.directoryURL = URL(fileURLWithPath: start, isDirectory: true) }
+        else if let u = url() { panel.directoryURL = u }
+    }
+    /// Retient le dossier de l'élément choisi pour le projet affiché.
+    static func remember(_ picked: URL?) {
+        guard let picked, let id = AppState.shared.projectID else { return }
+        var isDir: ObjCBool = false
+        let dir = FileManager.default.fileExists(atPath: picked.path, isDirectory: &isDir) && isDir.boolValue ? picked : picked.deletingLastPathComponent()
+        var d = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
+        d[id] = dir.path; UserDefaults.standard.set(d, forKey: key)
+    }
+}
