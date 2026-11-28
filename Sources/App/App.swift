@@ -4,19 +4,11 @@ import SwiftUI
 @main
 struct McastingApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
-    @ObservedObject private var s = AppState.shared
 
     var body: some Scene {
-        MenuBarExtra {
-            if let p = s.project { Text(L.t("menu.project", p.name, p.castCount, p.characters.count)) }
-            if s.busy { Text(L.t("menu.busy", s.task)) }
-            Divider()
-            Button(L.t("menu.open")) { delegate.showMain() }
-            Button(L.t("menu.setup")) { delegate.showMain(); SetupModel.shared.start(quick: false) }
-            Divider()
-            Button(L.t("menu.about")) { About.show() }
-            Button(L.t("menu.quit")) { NSApp.terminate(nil) }.keyboardShortcut("q")
-        } label: { MenuBarIcon() }
+        // L'icône de la barre de menus est gérée par `Presence` (réglage Dock / barre de menus / les deux) ;
+        // cette scène vide n'existe que parce qu'une appli SwiftUI en demande une.
+        MenuBarExtra("mCASTING", isInserted: .constant(false)) { EmptyView() }
     }
 }
 
@@ -35,6 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Task { @MainActor in
+            Presence.shared.openMain = { [weak self] in self?.showMain() }
+            Presence.shared.apply()
             AppState.shared.start()
             Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { _ in Task { @MainActor in Updater.shared.tick(busy: AppState.shared.busy) } }
             Updater.shared.tick(busy: AppState.shared.busy)
@@ -74,15 +68,4 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if front { window?.present() } else { window?.orderBack(nil) }
     }
-}
-
-/// Icône de barre de menus : micro en couleur (orange Flat Mat), à la demande de l'auteur.
-struct MenuBarIcon: View {
-    private static let img: NSImage = {
-        let c = NSColor(srgbRed: 0xd9 / 255, green: 0x62 / 255, blue: 0x2b / 255, alpha: 1)
-        let base = NSImage(systemSymbolName: "mic.fill", accessibilityDescription: "mCASTING") ?? NSImage()
-        let i = base.withSymbolConfiguration(NSImage.SymbolConfiguration(paletteColors: [c]).applying(NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold))) ?? base
-        i.isTemplate = false; return i
-    }()
-    var body: some View { Image(nsImage: Self.img) }
 }

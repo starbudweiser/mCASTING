@@ -1094,6 +1094,7 @@ struct SettingsView: View {
     @ObservedObject var updater = Updater.shared
     @ObservedObject var s = AppState.shared
     @AppStorage("autoUpdate") private var auto = true
+    @AppStorage(IconMode.key) private var iconMode = IconMode.both.rawValue
     /// Serveur déclaré pour tous les projets de l'agent (`--scope user`), au chemin de l'appli lancée.
     static let mcpHead = "claude mcp add --scope user mcasting --"
     var mcpPath: String { Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/mcasting-mcp").path }
@@ -1110,6 +1111,13 @@ struct SettingsView: View {
                     Card { VStack(alignment: .leading, spacing: 4) {
                         Header(title: L.t("set.general"))
                         line(L.t("set.lang")) { Text(L.t("set.lang.auto")).foregroundStyle(Flat.text2) }
+                        Divider().overlay(Flat.line)
+                        // Où apparaît l'icône de l'appli : Dock, barre de menus ou les deux (appliqué tout de suite).
+                        line(L.t("set.icon")) {
+                            Picker("", selection: $iconMode) { ForEach(IconMode.allCases) { m in Text(m.label).tag(m.rawValue) } }
+                                .pickerStyle(.segmented).labelsHidden().controlSize(.small).fixedSize()
+                                .onChange(of: iconMode) { _, _ in Presence.shared.apply() }
+                        }
                         Divider().overlay(Flat.line)
                         line(L.t("set.library")) { Button(L.t("btn.finder")) { NSWorkspace.shared.open(Paths.home) }.buttonStyle(FlatButton(small: true)) }
                         Text(Paths.home.path).font(.system(size: 11.5, design: .monospaced)).foregroundStyle(Flat.text2).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
