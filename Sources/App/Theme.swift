@@ -1,5 +1,5 @@
 // mCASTING — Flat Mat Design, à l'identique de la maquette validée (maquettes/maquettes-flatmat.html) :
-// beige chaud en clair, sombre commun Socle, filets de 1 px, rayons 12 / 8, boutons et pastilles de la maquette.
+// clair sable de Socle, sombre commun Socle, filets de 1 px, rayons 12 / 8, boutons et pastilles de la maquette.
 import SwiftUI
 import AppKit
 
@@ -18,33 +18,33 @@ enum Flat {
             return NSColor(srgbRed: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
         }
     }
-    static let bgNS = dynNS(0xf4f1ec, 0x131316)
+    static let bgNS = dynNS(0xece3d0, 0x131316)
     static let bg = Color(nsColor: bgNS)
-    static let card = dyn(0xffffff, 0x232327)
-    static let ctl = dyn(0xebe6de, 0x2c2c31)
-    static let text = dyn(0x26231e, 0xe4e4e8), text2 = dyn(0x7b756a, 0x98989f)   // sombre : gris clair plutôt que blanc pur (moins fatigant)
-    static let text3 = dyn(0x9a9488, 0x6c6c73)          // tertiaire : descriptions, rôles
-    static let line = dyn(0xe3ddd2, 0x303035)
-    static let acc = dyn(0x26231e, 0x0a84ff), onAcc = dyn(0xf4f1ec, 0xffffff)
+    static let card = dyn(0xf7f1e3, 0x232327)
+    static let ctl = dyn(0xe1d6bd, 0x2c2c31)
+    static let text = dyn(0x2b2619, 0xe4e4e8), text2 = dyn(0x5c533d, 0x98989f)   // sombre : gris clair plutôt que blanc pur (moins fatigant)
+    static let text3 = dyn(0x6e644d, 0x6c6c73)          // tertiaire : descriptions, rôles
+    static let line = dyn(0xd6c9ab, 0x303035)
+    static let acc = dyn(0x2b2619, 0x0a84ff), onAcc = dyn(0xf7f1e3, 0xffffff)
     static let brand = dyn(0xd9622b, 0xf08a52)
     static let ok = dyn(0x3f8f5a, 0x30d158), warn = dyn(0xb7791f, 0xff9f0a)
     static let go = dyn(0x3f8f5a, 0x2f7d52)              // vert des boutons de création (plus doux que le vert d'état)
-    static let avatar = dyn(0x26231e, 0x2c2c31)
+    static let avatar = dyn(0x2b2619, 0x2c2c31)
     static let rb: CGFloat = 12, rc: CGFloat = 8
     /// Hauteur commune des barres du bas (bouton large, état du calcul) pour qu'elles s'alignent d'une colonne à l'autre.
     static let barH: CGFloat = 40
     /// Hauteur commune des en-têtes de colonnes (titre de section ou commutateur), pour aligner les cartes en dessous.
     static let headRow: CGFloat = 32
     /// Fonds pastel des panneaux de l'écran Casting (thème clair : pastel ; thème sombre : même teinte, assombrie).
-    static let peach = dyn(0xfbe7dc, 0x45301f), sky = dyn(0xccc8c0, 0x1d3350), mint = dyn(0xe3e0da, 0x1c3f2d),
-               lavender = dyn(0xe3e0da, 0x36285a), butter = dyn(0xccc8c0, 0x423a1c), rose = dyn(0xf8e2e7, 0x472433),
-               prune = dyn(0xe3e0da, 0x3e2440)
+    static let peach = dyn(0xfbe7dc, 0x45301f), sky = dyn(0xd3c5a4, 0x1d3350), mint = dyn(0xe1d6bd, 0x1c3f2d),
+               lavender = dyn(0xe1d6bd, 0x36285a), butter = dyn(0xd3c5a4, 0x423a1c), rose = dyn(0xf8e2e7, 0x472433),
+               prune = dyn(0xe1d6bd, 0x3e2440)
     /// Éléments posés sur un panneau coloré (« ton sur ton », maquettes/contrastes-panneaux.html) : ils prennent la teinte
     /// du panneau, éclaircie ou creusée, et la sélection est le seul élément très contrasté.
-    static let tChip = dynA(0xffffff, 0.65, 0xffffff, 0.09), tChipText = dynA(0x26231e, 1, 0xffffff, 0.88)
-    static let tSel = dynA(0x26231e, 1, 0xffffff, 0.94), tSelText = dynA(0xffffff, 1, 0x15151a, 1)
-    static let tField = dynA(0xffffff, 0.75, 0x000000, 0.22), tFieldEdge = dynA(0x000000, 0.06, 0xffffff, 0.06)
-    static let tSub = dynA(0x1d1b18, 0.66, 0xffffff, 0.68), tHead = dynA(0x1d1b18, 0.55, 0xffffff, 0.55)
+    static let tChip = dynA(0xf7f1e3, 0.65, 0xffffff, 0.09), tChipText = dynA(0x2b2619, 1, 0xffffff, 0.88)
+    static let tSel = dynA(0x2b2619, 1, 0xffffff, 0.94), tSelText = dynA(0xf7f1e3, 1, 0x15151a, 1)
+    static let tField = dynA(0xf7f1e3, 0.75, 0x000000, 0.22), tFieldEdge = dynA(0x000000, 0.06, 0xffffff, 0.06)
+    static let tSub = dynA(0x2b2619, 0.66, 0xffffff, 0.68), tHead = dynA(0x2b2619, 0.55, 0xffffff, 0.55)
     static let tSep = dynA(0x000000, 0.08, 0xffffff, 0.10), tEdge = dynA(0x000000, 0.06, 0xffffff, 0.06)
     static let tAvatar = dynA(0x000000, 0.72, 0x000000, 0.28)
     /// Couleurs qui suivent le panneau : neutres hors panneau coloré, « ton sur ton » dedans.
