@@ -2,6 +2,10 @@
 
 Local AI voice casting for production projects: a library of ready-made voices, voice cloning, and a per-project casting you can hand to an agent.
 
+[![mCASTING demo: show the characters without a voice, listen to voices, choose one, write casting.json](docs/demo.gif)](docs/demo.mp4)
+
+[Watch the demo video with sound](docs/demo.mp4) (1 min 04 s, MP4).
+
 ## About
 
 mCASTING is part of the **DESKTOP MAC TOOLKIT**. Made by Starbudweiser & Claude Code (Anthropic). MIT License. Provided as is, without warranty: only use voices you have the right to use. See *About mCASTING* in the app menu.
