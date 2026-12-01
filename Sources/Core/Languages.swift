@@ -142,7 +142,6 @@ public enum Languages {
         switch (m.family, m.id) {
         case ("qwen3", _): codes = qwen3
         case (_, "chatterbox-ml"): codes = chatterbox
-        case (_, "chatterbox"): codes = ["en"]
         case ("fish", _): codes = fish
         case ("omnivoice", _): codes = order            // modèle annoncé pour plus de 600 langues : tout le catalogue
         default: codes = []

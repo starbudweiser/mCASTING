@@ -1066,21 +1066,27 @@ struct ModelsView: View {
             HStack(spacing: 10) { Title(text: L.t("mod.title")); Spacer(); Button(L.t("mod.verify")) { s.engineInstalled = Engine.installed; s.objectWillChange.send() }.buttonStyle(FlatButton()) }
             Text(L.t("mod.sub")).font(.system(size: 12)).foregroundStyle(Flat.text2)
             ScrollView(showsIndicators: false) { VStack(spacing: 8) {
-                row(letter: "E", title: L.t("mod.engine"), sub: "uv · Python 3.12 · mlx-audio · yt-dlp", ok: s.engineInstalled, size: nil, first: false, action: { s.installEngine() }, label: L.t("mod.install"), enabled: !s.busy)
-                ForEach(TTSModel.catalog) { m in
-                    row(letter: String(m.title.prefix(1)), title: m.title, sub: m.notes.replacingOccurrences(of: "_", with: " "), ok: m.upToDate, size: m.sizeGB, first: m.reference && m.id == "qwen3-voicedesign", ref: m.reference, langs: Languages.of(m),
-                        action: { s.download(m) }, label: L.t("mod.download"), enabled: !s.busy && s.engineInstalled)
-                }
+                // Deux groupes : ce dont l'appli a besoin, puis ce qui se choisit selon l'usage.
+                section("mod.essential", TTSModel.catalog.filter(\.essential), engine: true)
+                section("mod.optional", TTSModel.catalog.filter { !$0.essential })
                 if s.busy { Card { Text(String(s.log.suffix(400))).font(.system(size: 11.5, design: .monospaced)).foregroundStyle(Flat.text2).frame(maxWidth: .infinity, alignment: .leading) } }
             } }
             Text(L.t("mod.note")).font(.system(size: 11.5)).foregroundStyle(Flat.text2).padding(.horizontal, 10).padding(.vertical, 7).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Flat.ctl, in: RoundedRectangle(cornerRadius: Flat.rc, style: .continuous))
         }
     }
-    func row(letter: String, title: String, sub: String, ok: Bool, size: Double?, first: Bool, ref: Bool = false, langs: [Lang] = [], action: @escaping () -> Void, label: String, enabled: Bool) -> some View {
+    @ViewBuilder func section(_ key: String, _ models: [TTSModel], engine: Bool = false) -> some View {
+        Header(title: L.t(key)).frame(maxWidth: .infinity, alignment: .leading).padding(.top, engine ? 2 : 10)
+        if engine { row(letter: "E", title: L.t("mod.engine"), sub: "uv · Python 3.12 · mlx-audio · yt-dlp", ok: s.engineInstalled, size: nil, action: { s.installEngine() }, label: L.t("mod.install"), enabled: !s.busy) }
+        ForEach(models) { m in
+            row(letter: String(m.title.prefix(1)), title: m.title, sub: L.t("mod.d." + m.id), ok: m.upToDate, size: m.sizeGB, langs: Languages.of(m),
+                action: { s.download(m) }, label: L.t("mod.download"), enabled: !s.busy && s.engineInstalled)
+        }
+    }
+    func row(letter: String, title: String, sub: String, ok: Bool, size: Double?, langs: [Lang] = [], action: @escaping () -> Void, label: String, enabled: Bool) -> some View {
         HStack(spacing: 14) {
             Avatar(letter: letter, size: 42)
-            VStack(alignment: .leading, spacing: 2) { HStack(spacing: 8) { Text(title).fontWeight(.semibold).rowName(title); if ref { Tag(title: L.t("mod.reference"), solid: true) }
+            VStack(alignment: .leading, spacing: 2) { HStack(spacing: 8) { Text(title).fontWeight(.semibold).rowName(title)
                     if !langs.isEmpty { Tag(title: L.t("mdl.langs", langs.count), color: Flat.acc).help(langs.map(\.native).joined(separator: " · ")) } }
                 Text(sub).font(.system(size: 11.5)).foregroundStyle(Flat.text2).rowName(sub)
                 if !langs.isEmpty { Text(langs.map(\.native).joined(separator: " · ")).font(.system(size: 11)).foregroundStyle(Flat.text2).lineLimit(1).truncationMode(.tail).help(langs.map { $0.localized }.joined(separator: ", ")) } }
@@ -1093,7 +1099,6 @@ struct ModelsView: View {
         }.padding(.horizontal, 14).padding(.vertical, 11)
         .background(Flat.card, in: RoundedRectangle(cornerRadius: Flat.rb, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Flat.rb, style: .continuous).strokeBorder(Flat.line, lineWidth: 1))
-        .overlay(RoundedRectangle(cornerRadius: Flat.rb, style: .continuous).strokeBorder(first ? Flat.acc : .clear, lineWidth: 2))
     }
 }
 

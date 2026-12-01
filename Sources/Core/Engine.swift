@@ -8,8 +8,9 @@ public struct TTSModel: Identifiable, Hashable {
     public let title: String
     public let notes: String
     public let sizeGB: Double
-    public let reference: Bool
-    /// Famille d'arguments mlx-audio : qwen3 · chatterbox · omnivoice · fish.
+    /// Nécessaire aux fonctions de base (bibliothèque, clonage, transcription) ; les autres sont facultatifs.
+    public let essential: Bool
+    /// Famille d'arguments mlx-audio : qwen3 · chatterbox · omnivoice · fish · sfx · whisper.
     public var family = "qwen3"
     /// Peut « dire les répliques » en clonant l'extrait d'une voix de la bibliothèque (choix du guide).
     public var acting = false
@@ -20,19 +21,18 @@ public struct TTSModel: Identifiable, Hashable {
     /// Ancien dépôt encore accepté tant que le nouveau n'est pas téléchargé (passage du 8 bits au bf16, plus fidèle).
     public var legacyRepo: String? = nil
     public static let catalog: [TTSModel] = [
-        .init(id: "qwen3-voicedesign", repo: "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-8bit", title: "Qwen3-TTS VoiceDesign (1.7B, 8 bits)", notes: "voice_design", sizeGB: 3.1, reference: true),
-        .init(id: "qwen3-customvoice", repo: "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit", title: "Qwen3-TTS CustomVoice (1.7B, 8 bits)", notes: "custom_voice", sizeGB: 3.1, reference: true),
-        .init(id: "qwen3-base", repo: "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16", title: "Qwen3-TTS Base (1.7B, bf16)", notes: "cloning", sizeGB: 4.2, reference: false,
+        .init(id: "qwen3-voicedesign", repo: "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-8bit", title: "Qwen3-TTS VoiceDesign (1.7B, 8 bits)", notes: "voice_design", sizeGB: 3.1, essential: true),
+        .init(id: "qwen3-base", repo: "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16", title: "Qwen3-TTS Base (1.7B, bf16)", notes: "cloning", sizeGB: 4.2, essential: true,
               family: "qwen3", acting: true, nameKey: "mdl.natural", ramGB: 7, legacyRepo: "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-8bit"),
-        .init(id: "fish-drama3", repo: "mlx-community/fish-audio-drama-3-4bit", title: "Fish Audio Drama 3 (4 bits)", notes: "cloning_acting", sizeGB: 22, reference: false,
+        .init(id: "whisper", repo: "mlx-community/whisper-large-v3-turbo-asr-fp16", title: "Whisper large v3 turbo", notes: "transcription", sizeGB: 1.6, essential: true, family: "whisper", license: "MIT"),
+        .init(id: "fish-drama3", repo: "mlx-community/fish-audio-drama-3-4bit", title: "Fish Audio Drama 3 (4 bits)", notes: "cloning_acting", sizeGB: 22, essential: false,
               family: "fish", acting: true, nameKey: "mdl.actor", ramGB: 26, license: "Fish Audio Community"),
-        .init(id: "chatterbox-ml", repo: "mlx-community/chatterbox-multilingual-v3", title: "Chatterbox multilingue v3", notes: "cloning_expressive", sizeGB: 2.7, reference: false,
+        .init(id: "chatterbox-ml", repo: "mlx-community/chatterbox-multilingual-v3", title: "Chatterbox multilingue v3", notes: "cloning_expressive", sizeGB: 2.7, essential: false,
               family: "chatterbox", acting: true, nameKey: "mdl.expressive", ramGB: 4, license: "MIT"),
-        .init(id: "omnivoice", repo: "mlx-community/OmniVoice-bfloat16", title: "OmniVoice (0.6B)", notes: "cloning_light", sizeGB: 1.3, reference: false,
+        .init(id: "omnivoice", repo: "mlx-community/OmniVoice-bfloat16", title: "OmniVoice (0.6B)", notes: "cloning_light", sizeGB: 1.3, essential: false,
               family: "omnivoice", acting: true, nameKey: "mdl.fast", ramGB: 2),
-        .init(id: "sfx-stable-audio", repo: "mlx-community/stable-audio-3-small-sfx", title: "Stable Audio 3 Small SFX", notes: "sound_effects", sizeGB: 3.5, reference: false,
+        .init(id: "sfx-stable-audio", repo: "mlx-community/stable-audio-3-small-sfx", title: "Stable Audio 3 Small SFX", notes: "sound_effects", sizeGB: 3.5, essential: false,
               family: "sfx", nameKey: "mdl.sfx", ramGB: 5, license: "Stability AI Community"),
-        .init(id: "chatterbox", repo: "mlx-community/chatterbox-fp16", title: "Chatterbox (anglais, fp16)", notes: "cloning_expressive", sizeGB: 3.1, reference: false, family: "chatterbox", license: "MIT"),
     ]
     public static var acting: [TTSModel] { catalog.filter(\.acting) }
     public static func find(_ id: String) -> TTSModel? { catalog.first { $0.id == id } }
