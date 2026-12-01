@@ -2,9 +2,7 @@
 
 Local AI voice casting for production projects: a library of ready-made voices, voice cloning, and a per-project casting you can hand to an agent.
 
-[![mCASTING demo: show the characters without a voice, listen to voices, choose one, write casting.json](docs/demo.gif)](docs/demo.mp4)
-
-[Watch the demo video with sound](docs/demo.mp4) (1 min 04 s, MP4).
+https://github.com/user-attachments/assets/d4369bef-fb16-44aa-8299-8d384df888ce
 
 ## About
 
