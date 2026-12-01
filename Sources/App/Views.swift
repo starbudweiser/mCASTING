@@ -1088,7 +1088,7 @@ struct ModelsView: View {
             Avatar(letter: letter, size: 42)
             VStack(alignment: .leading, spacing: 2) { HStack(spacing: 8) { Text(title).fontWeight(.semibold).rowName(title)
                     if !langs.isEmpty { Tag(title: L.t("mdl.langs", langs.count), color: Flat.acc).help(langs.map(\.native).joined(separator: " · ")) } }
-                Text(sub).font(.system(size: 11.5)).foregroundStyle(Flat.text2).rowName(sub)
+                Text(sub).font(.system(size: 11.5)).foregroundStyle(Flat.text2).fixedSize(horizontal: false, vertical: true)
                 if !langs.isEmpty { Text(langs.map(\.native).joined(separator: " · ")).font(.system(size: 11)).foregroundStyle(Flat.text2).lineLimit(1).truncationMode(.tail).help(langs.map { $0.localized }.joined(separator: ", ")) } }
             Spacer(minLength: 8)
             VStack(alignment: .leading, spacing: 4) {
