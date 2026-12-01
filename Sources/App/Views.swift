@@ -99,6 +99,7 @@ struct TopBar: View {
         }.frame(height: 52).padding(.trailing, 18)
         .background { Color.clear.contentShape(Rectangle()).gesture(WindowDragGesture())   // déplacer la fenêtre par la barre
             .onTapGesture(count: 2) { NSApp.keyWindow?.performZoom(nil) } }                    // double-clic : agrandir, comme une barre de titre
+        .background(Flat.chrome)
         .overlay(alignment: .bottom) { Rectangle().fill(Flat.line).frame(height: 1) }
     }
 }
@@ -129,6 +130,7 @@ struct NavPanel: View {
             SidebarLangs()
             Spacer()
         }.padding(.horizontal, 10).padding(.top, 12).padding(.bottom, 14)
+        .background(Flat.chrome, ignoresSafeAreaEdges: [])
         .overlay(alignment: .trailing) { Rectangle().fill(Flat.line).frame(width: 1) }
     }
 }

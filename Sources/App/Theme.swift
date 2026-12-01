@@ -20,15 +20,17 @@ enum Flat {
     }
     static let bgNS = dynNS(0xece3d0, 0x131316)
     static let bg = Color(nsColor: bgNS)
+    /// Barre du haut, colonne de navigation et barre du bas : surface claire du sable ; le sombre garde le fond.
+    static let chrome = dyn(0xf7f1e3, 0x131316)
     static let card = dyn(0xf7f1e3, 0x232327)
     static let ctl = dyn(0xe1d6bd, 0x2c2c31)
     static let text = dyn(0x2b2619, 0xe4e4e8), text2 = dyn(0x5c533d, 0x98989f)   // sombre : gris clair plutôt que blanc pur (moins fatigant)
     static let text3 = dyn(0x6e644d, 0x6c6c73)          // tertiaire : descriptions, rôles
     static let line = dyn(0xd6c9ab, 0x303035)
-    static let acc = dyn(0x2b2619, 0x0a84ff), onAcc = dyn(0xf7f1e3, 0xffffff)
+    static let acc = dyn(0x0369a1, 0x0a84ff), onAcc = dyn(0xffffff, 0xffffff)
     static let brand = dyn(0xd9622b, 0xf08a52)
-    static let ok = dyn(0x3f8f5a, 0x30d158), warn = dyn(0xb7791f, 0xff9f0a)
-    static let go = dyn(0x3f8f5a, 0x2f7d52)              // vert des boutons de création (plus doux que le vert d'état)
+    static let ok = dyn(0x276038, 0x30d158), warn = dyn(0x764b06, 0xff9f0a)
+    static let go = dyn(0x276038, 0x2f7d52)              // vert des boutons de création (plus doux que le vert d'état)
     static let avatar = dyn(0x2b2619, 0x2c2c31)
     static let rb: CGFloat = 12, rc: CGFloat = 8
     /// Hauteur commune des barres du bas (bouton large, état du calcul) pour qu'elles s'alignent d'une colonne à l'autre.
@@ -42,7 +44,7 @@ enum Flat {
     /// Éléments posés sur un panneau coloré (« ton sur ton », maquettes/contrastes-panneaux.html) : ils prennent la teinte
     /// du panneau, éclaircie ou creusée, et la sélection est le seul élément très contrasté.
     static let tChip = dynA(0xf7f1e3, 0.65, 0xffffff, 0.09), tChipText = dynA(0x2b2619, 1, 0xffffff, 0.88)
-    static let tSel = dynA(0x2b2619, 1, 0xffffff, 0.94), tSelText = dynA(0xf7f1e3, 1, 0x15151a, 1)
+    static let tSel = dynA(0x0369a1, 1, 0xffffff, 0.94), tSelText = dynA(0xffffff, 1, 0x15151a, 1)
     static let tField = dynA(0xf7f1e3, 0.75, 0x000000, 0.22), tFieldEdge = dynA(0x000000, 0.06, 0xffffff, 0.06)
     static let tSub = dynA(0x2b2619, 0.66, 0xffffff, 0.68), tHead = dynA(0x2b2619, 0.55, 0xffffff, 0.55)
     static let tSep = dynA(0x000000, 0.08, 0xffffff, 0.10), tEdge = dynA(0x000000, 0.06, 0xffffff, 0.06)

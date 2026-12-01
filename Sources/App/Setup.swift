@@ -324,6 +324,7 @@ struct SetupWizard: View {
                 Spacer()
                 Text(L.t("su.title")).font(.system(size: 12)).foregroundStyle(Flat.text2)
             }.frame(height: 52).padding(.trailing, 18)
+            .background(Flat.chrome)
             .overlay(alignment: .bottom) { Rectangle().fill(Flat.line).frame(height: 1) }
             content
         }
@@ -346,6 +347,7 @@ struct SetupWizard: View {
                 }
                 Spacer()
             }.padding(.horizontal, 12).padding(.top, 18).padding(.bottom, 18).frame(width: 230)
+            .background(Flat.chrome, ignoresSafeAreaEdges: [])
             .overlay(alignment: .trailing) { Rectangle().fill(Flat.line).frame(width: 1) }
 
             VStack(spacing: 0) {
@@ -360,7 +362,7 @@ struct SetupWizard: View {
                     Text("\(m.index + 1) / \(m.steps.count)").font(.system(size: 12)).foregroundStyle(Flat.text2)
                     if m.index > 0 { Button("← " + L.t("su.back")) { m.back() }.buttonStyle(FlatButton()) }
                     Button(nextTitle + " →") { m.step == 6 ? m.finish(library: true) : m.next() }.buttonStyle(FlatButton(primary: true)).disabled(!canNext)
-                }.padding(.horizontal, 26).padding(.vertical, 12).overlay(alignment: .top) { Rectangle().fill(Flat.line).frame(height: 1) }
+                }.padding(.horizontal, 26).padding(.vertical, 12).background(Flat.chrome, ignoresSafeAreaEdges: []).overlay(alignment: .top) { Rectangle().fill(Flat.line).frame(height: 1) }
             }
         }
     }
