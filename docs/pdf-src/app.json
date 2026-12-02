@@ -1,0 +1,21 @@
+{
+  "nom": "mCASTING",
+  "lettre": 0,
+  "accent": "#d9622b",
+  "version": "2.7.3",
+  "date": [
+    "2 décembre 2026",
+    "December 2, 2026"
+  ],
+  "collection": "DESKTOP MAC TOOLKIT",
+  "auteurs": "Starbudweiser & Claude Code (Anthropic)",
+  "licence": "MIT",
+  "depot": "github.com/starbudweiser/mCASTING",
+  "icone": "../../assets/icon-1024.png",
+  "img": "../img",
+  "sortie": "../pdf",
+  "documents": [
+    "developpement",
+    "interface"
+  ]
+}

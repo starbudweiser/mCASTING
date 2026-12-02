@@ -5,8 +5,8 @@
 mCASTING est une application macOS de **casting de voix IA locales**. Pour tout projet qui a besoin de voix (jeu, vidéo, voix off, tutoriel, bande-annonce, livre audio), vous décrivez les personnages, vous écoutez une bibliothèque d'environ 600 voix dans les langues de votre choix, vous choisissez une voix par personnage à l'oreille, puis vous transmettez le résultat à un agent IA ou à un script de génération sous la forme d'un fichier `casting.json`.
 
 Documents associés :
-- [Dossier de développement (PDF)](../pdf/mCASTING-developpement-FR.pdf) : architecture, données, formats, MCP, compilation.
-- [Interface graphique (PDF)](../pdf/mCASTING-interface-FR.pdf) : design, couleurs, composants, écrans.
+- [Dossier de développement (PDF)](../pdf/mCASTING-developpement-FR-EN.pdf) : architecture, données, formats, MCP, compilation.
+- [Interface graphique (PDF)](../pdf/mCASTING-interface-FR-EN.pdf) : design, couleurs, composants, écrans.
 - [Format d'import pour les agents](../IMPORT.md).
 
 ![Écran Casting](../img/casting-dark.jpg)
@@ -202,7 +202,7 @@ Le mode *Fidèle* (clonage) reste fait sur votre Mac, car ces serveurs ne reçoi
 - pour une créature, le cri (`sfx`) et l'effet (`fx`, `fx_ffmpeg`) ;
 - pour une voix de serveur ou d'ElevenLabs, le modèle et la voix distante.
 
-**Règle de génération :** chaque réplique est dite en clonant l'extrait de la voix *dans la langue de la réplique* avec le modèle de jeu. On ne régénère jamais une voix depuis sa description, car le modèle tirerait un nouveau timbre à chaque fois. Le détail du format est dans le [dossier de développement](../pdf/mCASTING-developpement-FR.pdf).
+**Règle de génération :** chaque réplique est dite en clonant l'extrait de la voix *dans la langue de la réplique* avec le modèle de jeu. On ne régénère jamais une voix depuis sa description, car le modèle tirerait un nouveau timbre à chaque fois. Le détail du format est dans le [dossier de développement](../pdf/mCASTING-developpement-FR-EN.pdf).
 
 ## 12. Serveur MCP
 

@@ -5,8 +5,8 @@
 mCASTING is a macOS app for **casting local AI voices**. For any project that needs voices (game, video, voice-over, tutorial, trailer, audiobook), you describe the characters, listen to a library of about 600 voices in the languages of your choice, pick one voice per character by ear, then hand the result to an AI agent or a generation script as a `casting.json` file.
 
 Related documents:
-- [Development guide (PDF)](../pdf/mCASTING-development-EN.pdf): architecture, data, formats, MCP, build.
-- [User interface guide (PDF)](../pdf/mCASTING-interface-EN.pdf): design, colours, components, screens.
+- [Development guide (PDF)](../pdf/mCASTING-developpement-FR-EN.pdf): architecture, data, formats, MCP, build.
+- [User interface guide (PDF)](../pdf/mCASTING-interface-FR-EN.pdf): design, colours, components, screens.
 - [Import format for agents](../IMPORT.md).
 
 ![Casting screen](../img/casting-dark.jpg)
@@ -202,7 +202,7 @@ If a computer on your network runs an OpenAI-compatible voice server (mlx-audio 
 - for a creature, the cry (`sfx`) and the effect (`fx`, `fx_ffmpeg`);
 - for a server or ElevenLabs voice, the remote model and voice.
 
-**Generation rule:** each line is spoken by cloning the voice's sample *in the line's language* with the acting model. Never regenerate a voice from its description: the model would draw a new timbre every time. The full format is in the [development guide](../pdf/mCASTING-development-EN.pdf).
+**Generation rule:** each line is spoken by cloning the voice's sample *in the line's language* with the acting model. Never regenerate a voice from its description: the model would draw a new timbre every time. The full format is in the [development guide](../pdf/mCASTING-developpement-FR-EN.pdf).
 
 ## 12. MCP server
 
