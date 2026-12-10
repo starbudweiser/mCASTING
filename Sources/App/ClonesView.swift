@@ -13,7 +13,8 @@ struct ClonesView: View {
     @State private var tags: Set<String> = []
     @State private var usage = 0                 // 0 toutes, 1 utilisées, 2 jamais utilisées
     @State private var group = 0                 // 0 source, 1 personnage, 2 aucun
-    @State private var selID: String?
+    // Voix sélectionnée gardée par l'appli : on la retrouve au retour d'un remplacement de fichier.
+    private var selID: String? { get { s.cloneSelID } nonmutating set { s.cloneSelID = newValue } }
 
     static let kinds = ["game", "film", "series", "other"]
     var clones: [Voice] { s.voices.filter(\.isClone) }
@@ -192,6 +193,7 @@ struct CloneRow: View {
         .animation(.easeOut(duration: 0.12), value: hover)
         .onHover { hover = $0 }
         .contentShape(Rectangle()).onTapGesture(perform: select)
+        .contextMenu { Button(L.t("clone.replace")) { select(); s.pickReplacement(v.id) }.disabled(s.busy) }
     }
     func row(full: Bool) -> some View {
         let path = Paths.audio.appendingPathComponent(v.refAudio ?? "").path
@@ -278,6 +280,7 @@ struct CloneSheet: View {
             Text(v.refText ?? "—").font(.system(size: 11, design: .monospaced)).foregroundStyle(Flat.text2).lineLimit(5)
                 .padding(8).frame(maxWidth: .infinity, alignment: .leading).background(Flat.ctl, in: RoundedRectangle(cornerRadius: Flat.rc, style: .continuous))
             kv(L.t("clones.from"), [v.source?.components(separatedBy: " · ").first, v.added.map { $0.formatted(date: .numeric, time: .omitted) }].compactMap { $0 }.joined(separator: " · "))
+            HStack { Spacer(); Button(L.t("clone.replace")) { save(); s.pickReplacement(v.id) }.buttonStyle(FlatButton(small: true)).disabled(s.busy) }
             kv(L.t("lib.usedin"), uses.isEmpty ? "—" : uses.joined(separator: ", "))
             Header(title: L.t("lib.test")).padding(.top, 4)
             TextField("", text: $line, axis: .vertical).lineLimit(2...6).flatField()

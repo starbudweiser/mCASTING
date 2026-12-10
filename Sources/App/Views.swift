@@ -907,10 +907,15 @@ struct CloneView: View {
     /// Langue parlée dans l'extrait : "" = langue principale du projet (par défaut), "auto" = détection par Whisper,
     /// sinon un code. La détection seule se trompait (extrait français de Kaamelott transcrit en anglais, 25/11/2026).
     @State private var spoken = ""
+    private var replaced: Voice? { s.replacing.flatMap { r in s.voices.first { $0.id == r.id } } }
     private var spokenLang: Lang? { spoken == "auto" ? nil : (Lang(rawValue: spoken) ?? s.project?.lang ?? .fr) }
     var body: some View {
         Page { ScrollView(showsIndicators: false) { VStack(alignment: .leading, spacing: 10) {
             Title(text: L.t("nav.clone")); Text(L.t("clone.sub")).font(.system(size: 12)).foregroundStyle(Flat.text2)
+            if let v = replaced {
+                Card { HStack(spacing: 8) { Text(L.t("clone.replace.title", v.name)).font(.system(size: 13, weight: .semibold)); Spacer()
+                    Button(L.t("btn.cancel")) { s.replacing = nil; s.screen = .clones }.buttonStyle(FlatButton(small: true)).disabled(working) } }
+            }
             Card { VStack(alignment: .leading, spacing: 8) {
                 VStack(spacing: 6) {
                     Image(systemName: "waveform.badge.plus").font(.system(size: 24)).foregroundStyle(dropping ? Flat.acc : Flat.text2)
@@ -944,15 +949,18 @@ struct CloneView: View {
                             }.buttonStyle(.plain).help(code == "auto" ? L.t("clone.spoken.auto.help") : (Lang(rawValue: code)?.native ?? code))
                         }
                     }
-                    HStack { TextField(L.t("clone.name"), text: $name).flatField()
-                        Picker("", selection: $gender) { ForEach(Gender.allCases, id: \.self) { Text(L.t("g.\($0.rawValue)")).tag($0) } }.frame(width: 130) }
-                    HStack {
-                        TextField(L.t("clones.character.ph"), text: $character).flatField()
-                        Picker("", selection: $srcKind) { ForEach(ClonesView.kinds, id: \.self) { Text(L.t("kind." + $0)).tag($0) } }.frame(width: 120)
-                        TextField(L.t("clones.title.ph"), text: $srcTitle).flatField()
+                    if replaced == nil {
+                        HStack { TextField(L.t("clone.name"), text: $name).flatField()
+                            Picker("", selection: $gender) { ForEach(Gender.allCases, id: \.self) { Text(L.t("g.\($0.rawValue)")).tag($0) } }.frame(width: 130) }
+                        HStack {
+                            TextField(L.t("clones.character.ph"), text: $character).flatField()
+                            Picker("", selection: $srcKind) { ForEach(ClonesView.kinds, id: \.self) { Text(L.t("kind." + $0)).tag($0) } }.frame(width: 120)
+                            TextField(L.t("clones.title.ph"), text: $srcTitle).flatField()
+                        }
                     }
                     Toggle(L.t("clone.consent"), isOn: $consent).toggleStyle(.checkbox)
-                    Button(L.t("clone.create")) { create() }.buttonStyle(FlatButton(primary: true)).disabled(!consent || name.isEmpty || transcript.isEmpty || working)
+                    Button(L.t(replaced == nil ? "clone.create" : "clone.replace.do")) { create() }.buttonStyle(FlatButton(primary: true))
+                        .disabled(!consent || (replaced == nil && name.isEmpty) || transcript.isEmpty || working)
                 } }
             }
             if working { ProgressView().controlSize(.small) }
@@ -960,6 +968,8 @@ struct CloneView: View {
             clonedList
         } } }
         .onDrop(of: [.fileURL, .url], isTargeted: $dropping) { items in drop(items) }
+        .onAppear { if let r = s.replacing { useFile(r.file) } }
+        .onDisappear { s.replacing = nil }
         .alert(L.t("voice.delete.q", toDelete?.name ?? ""), isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } })) {
             Button(L.t("btn.cancel"), role: .cancel) {}
             Button(L.t("voice.delete"), role: .destructive) { if let v = toDelete { s.deleteVoice(v.id) } }
@@ -1053,6 +1063,12 @@ struct CloneView: View {
     }
     func create() {
         working = true
+        if let v = replaced {
+            Task { do { let p = try await prepared(); try VoiceCloning.replaceSource(id: v.id, prepared: p, refText: transcript, lang: spokenLang ?? Languages.detect(transcript) ?? v.timbreLang)
+                s.reload(force: true); working = false; s.replacing = nil; s.screen = .clones }
+                catch { working = false; message = error.localizedDescription } }
+            return
+        }
         Task { do { let p = try await prepared(); try VoiceCloning.register(name: name, gender: gender, prepared: p, refText: transcript, lang: spokenLang ?? Languages.detect(transcript) ?? s.project?.lang ?? .fr,
                                                                                                   character: character, sourceKind: srcTitle.isEmpty ? nil : srcKind, sourceTitle: srcTitle)
             s.reload(force: true); working = false; message = L.t("clone.done"); source = nil; name = ""; transcript = ""; consent = false; character = "" }

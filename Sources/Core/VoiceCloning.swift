@@ -72,6 +72,37 @@ public enum VoiceCloning {
         return voice
     }
 
+    /// Remplace l'extrait de référence d'une voix clonée (fichier renommé ou réenregistré) : la voix garde son identifiant,
+    /// donc sa fiche et les personnages qui l'ont choisie ; ses anciennes écoutes en cache sont effacées.
+    public static func replaceSource(id: String, prepared p: Prepared, refText: String, lang: Lang) throws {
+        var all = DataStore.voices()
+        guard let i = all.firstIndex(where: { $0.id == id }), all[i].isClone else { throw EngineError.failed("Only cloned voices can get a new file") }
+        let old = all[i]
+        let rel = "clones/\(id)-\(UUID().uuidString.prefix(4).lowercased()).wav"   // nouveau nom : aucune durée ni lecture gardée de l'ancien
+        let dest = Paths.audio.appendingPathComponent(rel)
+        let fm = FileManager.default
+        try fm.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fm.copyItem(at: p.wav, to: dest)
+        // Une source déduite de l'ancien champ `source` (« mTALKIE · Titre ») est figée avant d'être écrasée.
+        if old.originTitle != nil, old.sourceTitle == nil { all[i].sourceKind = old.originKind; all[i].sourceTitle = old.originTitle }
+        all[i].refAudio = rel; all[i].refText = refText; all[i].samples = [lang.rawValue: rel]; all[i].source = p.source
+        try DataStore.saveVoices(all)
+        removeFiles(of: old, keeping: all)
+    }
+
+    /// Efface les extraits d'une voix qui ne servent plus à aucune autre, et ses écoutes en cache.
+    private static func removeFiles(of v: Voice, keeping all: [Voice]) {
+        let shared = Set(all.flatMap { Array($0.samples.values) + [$0.refAudio].compactMap { $0 } })
+        let fm = FileManager.default
+        for rel in Set(Array(v.samples.values) + [v.refAudio].compactMap { $0 }) where !shared.contains(rel) && !rel.contains("..") {
+            try? fm.removeItem(at: Paths.audio.appendingPathComponent(rel))
+        }
+        let cache = Paths.audio.appendingPathComponent("cache")
+        for f in (try? fm.contentsOfDirectory(atPath: cache.path)) ?? [] where f.hasPrefix(v.id + ".") {
+            try? fm.removeItem(at: cache.appendingPathComponent(f))
+        }
+    }
+
     /// Met à jour la fiche de classement d'une voix clonée ou importée.
     public static func updateInfo(id: String, _ f: (inout Voice) -> Void) throws {
         var all = DataStore.voices()
@@ -85,16 +116,8 @@ public enum VoiceCloning {
         var all = DataStore.voices()
         guard let v = all.first(where: { $0.id == id }), v.custom else { throw EngineError.failed("Only cloned or imported voices can be deleted") }
         all.removeAll { $0.id == id }
-        let shared = Set(all.flatMap { Array($0.samples.values) + [$0.refAudio].compactMap { $0 } })
         try DataStore.saveVoices(all)
-        let fm = FileManager.default
-        for rel in Set(Array(v.samples.values) + [v.refAudio].compactMap { $0 }) where !shared.contains(rel) && !rel.contains("..") {
-            try? fm.removeItem(at: Paths.audio.appendingPathComponent(rel))
-        }
-        let cache = Paths.audio.appendingPathComponent("cache")
-        for f in (try? fm.contentsOfDirectory(atPath: cache.path)) ?? [] where f.hasPrefix(id + ".") {
-            try? fm.removeItem(at: cache.appendingPathComponent(f))
-        }
+        removeFiles(of: v, keeping: all)
         _ = try DataStore.updateProjects { ps in
             for i in ps.indices { for j in ps[i].characters.indices where ps[i].characters[j].voiceID == id { ps[i].characters[j].voiceID = nil } }
         }

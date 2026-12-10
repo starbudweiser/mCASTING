@@ -1,5 +1,7 @@
 // mCASTING — état partagé de l'interface ; surveille les fichiers pour voir les changements faits par un agent (MCP).
 import SwiftUI
+import UniformTypeIdentifiers
+import AppKit
 import AVFoundation
 
 enum Screen: String, CaseIterable { case projects, casting, library, clones, lines, clone, models, settings, generation }
@@ -187,6 +189,14 @@ final class AppState: ObservableObject {
     func deleteProject(_ id: String) {
         mutate { $0.removeAll { $0.id == id } }
         if projectID == id { projectID = projects.first?.id; characterID = project?.characters.first?.id }
+    }
+    /// Voix dont on remplace le fichier : l'écran de clonage s'ouvre sur le nouveau fichier.
+    @Published var cloneSelID: String?
+    @Published var replacing: (id: String, file: URL)?
+    func pickReplacement(_ id: String) {
+        let o = NSOpenPanel(); o.allowedContentTypes = [.audio, .movie]; PanelDir.prepare(o)
+        guard o.runModal() == .OK, let u = o.url else { return }
+        PanelDir.remember(u); replacing = (id, u); screen = .clone
     }
     /// Supprime une voix clonée ou importée (fichiers et écoutes en cache compris) ; les personnages concernés n'ont plus de voix.
     func deleteVoice(_ id: String) {
