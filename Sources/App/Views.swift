@@ -1079,6 +1079,7 @@ struct CloneView: View {
 // MARK: Modèles
 struct ModelsView: View {
     @ObservedObject var s = AppState.shared
+    @State private var toRemove: TTSModel?
     var body: some View {
         Page {
             HStack(spacing: 10) { Title(text: L.t("mod.title")); Spacer(); Button(L.t("mod.verify")) { s.engineInstalled = Engine.installed; s.objectWillChange.send() }.buttonStyle(FlatButton()) }
@@ -1092,16 +1093,21 @@ struct ModelsView: View {
             Text(L.t("mod.note")).font(.system(size: 11.5)).foregroundStyle(Flat.text2).padding(.horizontal, 10).padding(.vertical, 7).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Flat.ctl, in: RoundedRectangle(cornerRadius: Flat.rc, style: .continuous))
         }
+        .alert(L.t("mod.remove.q", toRemove?.title ?? ""), isPresented: Binding(get: { toRemove != nil }, set: { if !$0 { toRemove = nil } })) {
+            Button(L.t("btn.cancel"), role: .cancel) {}
+            Button(L.t("mod.remove"), role: .destructive) { if let m = toRemove { s.uninstall(m) } }
+        } message: { Text(L.t("mod.remove.msg")) }
     }
     @ViewBuilder func section(_ key: String, _ models: [TTSModel], engine: Bool = false) -> some View {
         Header(title: L.t(key)).frame(maxWidth: .infinity, alignment: .leading).padding(.top, engine ? 2 : 10)
         if engine { row(letter: "E", title: L.t("mod.engine"), sub: "uv · Python 3.12 · mlx-audio · yt-dlp", ok: s.engineInstalled, size: nil, action: { s.installEngine() }, label: L.t("mod.install"), enabled: !s.busy) }
         ForEach(models) { m in
             row(letter: String(m.title.prefix(1)), title: m.title, sub: L.t("mod.d." + m.id), ok: m.upToDate, size: m.sizeGB, langs: Languages.of(m),
-                action: { s.download(m) }, label: L.t("mod.download"), enabled: !s.busy && s.engineInstalled)
+                action: { s.download(m) }, label: L.t("mod.download"), enabled: !s.busy && s.engineInstalled,
+                remove: m.essential || !m.installed ? nil : { toRemove = m })
         }
     }
-    func row(letter: String, title: String, sub: String, ok: Bool, size: Double?, langs: [Lang] = [], action: @escaping () -> Void, label: String, enabled: Bool) -> some View {
+    func row(letter: String, title: String, sub: String, ok: Bool, size: Double?, langs: [Lang] = [], action: @escaping () -> Void, label: String, enabled: Bool, remove: (() -> Void)? = nil) -> some View {
         HStack(spacing: 14) {
             Avatar(letter: letter, size: 42)
             VStack(alignment: .leading, spacing: 2) { HStack(spacing: 8) { Text(title).fontWeight(.semibold).rowName(title)
@@ -1113,7 +1119,10 @@ struct ModelsView: View {
                 HStack(spacing: 6) { Tag(title: ok ? L.t("mod.installed") : L.t("mod.notinstalled"), color: ok ? Flat.ok : Flat.warn); if let size { Text(String(format: "%.1f GB", size)).font(.system(size: 11.5)).foregroundStyle(Flat.text2) } }
                 Bar2(value: ok ? 1 : 0)
             }.frame(width: 170)
-            Group { if ok { Text("✓").foregroundStyle(Flat.ok) } else { Button(label, action: action).buttonStyle(FlatButton(primary: true, small: true)).disabled(!enabled) } }.frame(width: 130, alignment: .trailing)
+            HStack(spacing: 10) {
+                if let remove { Button(L.t("mod.remove"), action: remove).buttonStyle(FlatButton(small: true)).disabled(s.busy) }
+                if ok { Text("✓").foregroundStyle(Flat.ok) } else { Button(label, action: action).buttonStyle(FlatButton(primary: true, small: true)).disabled(!enabled) }
+            }.frame(width: 210, alignment: .trailing)
         }.padding(.horizontal, 14).padding(.vertical, 11)
         .background(Flat.card, in: RoundedRectangle(cornerRadius: Flat.rb, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Flat.rb, style: .continuous).strokeBorder(Flat.line, lineWidth: 1))

@@ -123,6 +123,16 @@ public enum Engine {
         guard m.upToDate else { throw EngineError.failed("Verification failed for \(m.repo)") }
     }
 
+    /// Efface un modèle du cache Hugging Face (dépôt actuel et ancien dépôt). Jamais pendant une génération.
+    public static func uninstall(_ m: TTSModel) throws {
+        try withComputeLock {
+            for repo in [m.repo, m.legacyRepo].compactMap({ $0 }) {
+                let dir = m.cacheDir(repo)
+                if FileManager.default.fileExists(atPath: dir.path) { try FileManager.default.removeItem(at: dir) }
+            }
+        }
+    }
+
     /// Ajoute yt-dlp à un moteur déjà installé (liens web).
     public static func ensureDownloader(log: @escaping (String) -> Void) throws {
         guard installed else { throw EngineError.notInstalled }

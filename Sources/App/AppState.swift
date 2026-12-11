@@ -289,6 +289,7 @@ final class AppState: ObservableObject {
     }
     func installEngine() { run("engine") { log in try Engine.install(log: log) } }
     func download(_ m: TTSModel) { run(m.title) { log in try Engine.download(m, log: log) } }
+    func uninstall(_ m: TTSModel) { run(m.title) { _ in try Engine.uninstall(m) } }
     func generateLibrary() {
         run("library") { log in
             try LibraryGenerator.run(progress: { d, t, n, dur in
