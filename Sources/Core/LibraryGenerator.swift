@@ -85,6 +85,26 @@ public enum LibraryGenerator {
         }
         return out.mapValues { (count: $0.0, bytes: $0.1) }
     }
+    /// Écoutes à la demande (audio/cache) et essais (audio/preview) : nombre de fichiers et octets.
+    public static func listenCacheSize() -> (count: Int, bytes: Int) {
+        var n = 0, b = 0
+        for d in ["cache", "preview"] {
+            for f in (try? FileManager.default.contentsOfDirectory(at: Paths.audio.appendingPathComponent(d), includingPropertiesForKeys: [.fileSizeKey])) ?? [] {
+                n += 1; b += (try? f.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            }
+        }
+        return (n, b)
+    }
+    /// Vide les écoutes à la demande et les essais. Jamais les extraits de la bibliothèque (audio/lib), les voix clonées (audio/clones) ni le casting.
+    @discardableResult
+    public static func clearListenCaches() -> (count: Int, bytes: Int) {
+        let size = listenCacheSize()
+        for d in ["cache", "preview"] {
+            let dir = Paths.audio.appendingPathComponent(d)
+            for f in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: f) }
+        }
+        return size
+    }
     /// Libère une langue : extraits de bibliothèque et écoutes en cache de cette langue (jamais celles d'un projet).
     public static func purge(_ l: Lang) throws {
         guard !DataStore.projects().flatMap(\.languages).contains(l) else { return }

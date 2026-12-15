@@ -161,6 +161,7 @@ struct LibraryLangsCard: View {
     @ObservedObject var s = AppState.shared
     @State private var adding = false
     @State private var toPurge: Lang?
+    @State private var clearing = false
     var body: some View {
         let st = SetupState.load(), n = max(s.libVoices.count, 1)
         let cache = LibraryGenerator.cacheStats()
@@ -194,7 +195,16 @@ struct LibraryLangsCard: View {
                 }
             }
             Text(L.t("lang.lib.note", L.t("gen.start"))).font(.system(size: 11.5)).foregroundStyle(Flat.text2).fixedSize(horizontal: false, vertical: true)
+            let lc = LibraryGenerator.listenCacheSize()
+            HStack(spacing: 10) {
+                Button(L.t("cache.clear")) { clearing = true }.buttonStyle(FlatButton(small: true)).disabled(lc.count == 0 || s.busy)
+                Text(L.t("cache.info", lc.count, ByteCountFormatter.string(fromByteCount: Int64(lc.bytes), countStyle: .file))).font(.system(size: 11.5)).foregroundStyle(Flat.text2)
+            }
         } }
+        .alert(L.t("cache.clear"), isPresented: $clearing) {
+            Button(L.t("btn.cancel"), role: .cancel) {}
+            Button(L.t("cache.clear"), role: .destructive) { s.clearListenCaches() }
+        } message: { Text(L.t("cache.clear.msg")) }
         .alert(L.t("lang.lib.purge.q", toPurge?.native ?? ""), isPresented: Binding(get: { toPurge != nil }, set: { if !$0 { toPurge = nil } })) {
             Button(L.t("btn.cancel"), role: .cancel) { toPurge = nil }
             Button(L.t("lang.lib.purge"), role: .destructive) { if let l = toPurge { s.purge(l) }; toPurge = nil }

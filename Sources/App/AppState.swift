@@ -184,6 +184,7 @@ final class AppState: ObservableObject {
         if st.pausedLangs.contains(l.rawValue) { st.pausedLangs.removeAll { $0 == l.rawValue } } else { st.pausedLangs.append(l.rawValue) }
         st.save(); objectWillChange.send()
     }
+    func clearListenCaches() { LibraryGenerator.clearListenCaches(); reload(force: true) }
     func purge(_ l: Lang) { do { try LibraryGenerator.purge(l); reload(force: true) } catch { self.error = error.localizedDescription } }
     /// Retire le projet de mCASTING (le dossier du projet et son casting.json ne sont pas touchés).
     func deleteProject(_ id: String) {
