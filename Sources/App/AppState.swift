@@ -325,7 +325,7 @@ final class AppState: ObservableObject {
         if voice.engine == "elevenlabs" { pendingPaid = (voice, text ?? Catalog.sample(for: voice, lang: lang), fx); return }
         let t = text ?? Catalog.sample(for: voice, lang: lang), prefer = project?.lang
         if !expressive, fx == nil {           // déjà en cache : immédiat, sans passer par la file de calcul
-            let m = Languages.actingModel(for: lang, preferred: SetupState.load().actingModel)?.id ?? "none"
+            let m = Languages.previewModel(for: lang, preferred: SetupState.load().actingModel)?.id ?? "none"
             let u = LibraryGenerator.cacheURL(voice: voice, lang: lang, text: t, style: style, expressive: false, model: m)
             if voice.refAudio == nil, voice.engine != "server", FileManager.default.fileExists(atPath: u.path) { play(rel: u.path); return }
         }

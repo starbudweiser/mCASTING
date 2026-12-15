@@ -636,8 +636,8 @@ struct LineMenu: View {
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().disabled(off).opacity(off ? 0.4 : 1)
         .popover(isPresented: $ownLine) {
-            FreeTextPopover(v: v, lang: lang, shown: $ownLine, initial: lines.first) { t in
-                if let c = s.character { s.preview(voice: v, text: t, style: c.style, fx: CreatureFX.find(c.fx, for: c), lang: lang) }
+            FreeTextPopover(v: v, lang: lang, shown: $ownLine, initial: lines.first) { t, st in
+                if let c = s.character { s.preview(voice: v, text: t, style: st.isEmpty ? c.style : st, fx: CreatureFX.find(c.fx, for: c), lang: lang) }
             }
         }
     }

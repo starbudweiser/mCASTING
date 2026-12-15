@@ -157,6 +157,14 @@ public enum Languages {
         return all.sorted()
     }
     /// Modèle de clonage à utiliser pour dire `lang` : celui choisi s'il la parle, sinon le premier installé qui la parle.
+    /// Modèle des essais : un modèle qui sait jouer l'émotion (Fish, Chatterbox) s'il est installé, sinon celui du projet.
+    /// Les modèles « base » (Qwen3, OmniVoice) disent le texte à plat : ils restent le repli.
+    public static func previewModel(for lang: Lang, preferred: String?) -> TTSModel? {
+        let ok: (TTSModel) -> Bool = { $0.installed && of($0).contains(lang) }
+        if let p = preferred.flatMap(TTSModel.find), ok(p), ["fish", "chatterbox"].contains(p.family) { return p }
+        for f in ["fish", "chatterbox"] { if let m = TTSModel.acting.first(where: { $0.family == f && ok($0) }) { return m } }
+        return actingModel(for: lang, preferred: preferred)
+    }
     public static func actingModel(for lang: Lang, preferred: String?) -> TTSModel? {
         let ok: (TTSModel) -> Bool = { $0.installed && of($0).contains(lang) }
         if let p = preferred.flatMap(TTSModel.find), ok(p) { return p }

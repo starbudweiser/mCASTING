@@ -105,7 +105,7 @@ public enum LibraryGenerator {
     public static func listen(voice: Voice, text: String, lang: Lang, style: String = "", expressive: Bool = false, prefer: Lang? = nil,
                               actingModel: String? = SetupState.load().actingModel) throws -> URL {
         let designer = Languages.library.contains(lang)
-        let m = Languages.actingModel(for: lang, preferred: actingModel)
+        let m = Languages.previewModel(for: lang, preferred: actingModel)
         let key = (expressive && designer) ? "design" : (m?.id ?? "none")
         // Mode Expressive : une nouvelle prise à chaque écoute (pas de cache) ; Fidèle : même résultat, gardé en cache.
         let out = expressive ? Paths.audio.appendingPathComponent("preview/\(UUID().uuidString).m4a")
@@ -132,21 +132,30 @@ public enum LibraryGenerator {
             try VoiceServer.speak(u, model: m, text: text, lang: lang, voice: voice.remoteVoice, to: out); return out
         }
         if voice.engine == "elevenlabs" { throw EngineError.failed("ElevenLabs: confirm the cost first") }
-        if let ref = voice.refAudio {      // voix clonée : modèle Base, extrait de référence
+        if let ref = voice.refAudio {      // voix clonée : extrait de référence, dit par un modèle qui joue l'émotion s'il est installé (sinon Qwen3 Base, à plat)
+            let refURL = Paths.audio.appendingPathComponent(ref)
+            if let m = Languages.previewModel(for: lang, preferred: actingModel), ["fish", "chatterbox"].contains(m.family) {
+                let wav = FileManager.default.temporaryDirectory.appendingPathComponent("mcasting-ref-\(UUID().uuidString).wav")
+                defer { try? FileManager.default.removeItem(at: wav) }
+                try Engine.run(URL(fileURLWithPath: "/usr/bin/afconvert"), ["-f", "WAVE", "-d", "LEI16@24000", "-c", "1", refURL.path, wav.path])
+                try cloneSay(model: m, text: text, style: style, wav: wav, refText: voice.refText ?? "", lang: lang, to: out)
+                return out
+            }
             guard let base = TTSModel.find("qwen3-base") else { throw EngineError.notInstalled }
-            try Engine.generate(model: base, text: text, lang: lang, instruct: "", refAudio: Paths.audio.appendingPathComponent(ref), refText: voice.refText, to: out)
+            try Engine.generate(model: base, text: text, lang: lang, instruct: "", refAudio: refURL, refText: voice.refText, to: out)
             return out
         }
         // Voix de la bibliothèque : VoiceDesign retire un timbre différent à chaque génération. Pour garder LA voix écoutée,
         // on clone son échantillon (même langue) avec le modèle choisi pour dire les répliques (guide « Premiers pas »).
         let refLang = timbreFrom ?? lang
         if !expressive || !Languages.library.contains(lang), voice.samples[refLang.rawValue] != nil {
-            guard let m = Languages.actingModel(for: lang, preferred: actingModel) else { throw EngineError.failed("No installed voice model speaks \(lang.english)") }
+            guard let m = Languages.previewModel(for: lang, preferred: actingModel) else { throw EngineError.failed("No installed voice model speaks \(lang.english)") }
             try speak(voice: voice, text: text, lang: lang, refLang: refLang, style: style, model: m, to: out)
             return out
         }
         guard let model = TTSModel.find("qwen3-voicedesign") else { throw EngineError.notInstalled }
-        let instruct = style.isEmpty ? voice.recipe(for: lang) : voice.recipe(for: lang) + " Emotion and delivery for this line: " + style + "."
+        let delivery = [style, Delivery.cues(text)].filter { !$0.isEmpty }.joined(separator: "; ")   // consigne de l'utilisateur + jeu déduit de la ponctuation
+        let instruct = delivery.isEmpty ? voice.recipe(for: lang) : voice.recipe(for: lang) + " Emotion and delivery for this line: " + delivery + "."
         try Engine.generate(model: model, text: text, lang: lang, instruct: instruct, to: out)
         return out
     }
@@ -160,12 +169,18 @@ public enum LibraryGenerator {
         defer { try? FileManager.default.removeItem(at: wav) }
         try Engine.run(URL(fileURLWithPath: "/usr/bin/afconvert"), ["-f", "WAVE", "-d", "LEI16@24000", "-c", "1", Paths.audio.appendingPathComponent(sample).path, wav.path])
         let refText = Catalog.sample(for: voice, lang: refLang)
-        let mood = style.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        return try cloneSay(model: model, text: text, style: style, wav: wav, refText: refText, lang: lang, to: out)
+    }
+
+    /// Dit `text` en clonant `wav` ; la consigne d'émotion passe selon le modèle (balises Fish, exagération Chatterbox).
+    @discardableResult
+    static func cloneSay(model: TTSModel, text: String, style: String, wav: URL, refText: String, lang: Lang, to out: URL) throws -> TimeInterval {
         switch model.family {
         case "fish":
-            return try Engine.generate(model: model, text: mood.isEmpty ? text : "[\(mood)] " + text, lang: lang, instruct: "", refAudio: wav, refText: refText, to: out)
+            return try Engine.generate(model: model, text: Delivery.tagged(text, style: style), lang: lang, instruct: "", refAudio: wav, refText: refText, to: out)
         case "chatterbox":
-            return try Engine.generate(model: model, text: text, lang: lang, instruct: "", refAudio: wav, extra: ["--exaggeration", style.isEmpty ? "0.5" : "0.8"], to: out)
+            let exaggeration = style.isEmpty ? (text.contains("!") ? "0.7" : "0.5") : "0.85"
+            return try Engine.generate(model: model, text: text, lang: lang, instruct: "", refAudio: wav, extra: ["--exaggeration", exaggeration], to: out)
         default:
             return try Engine.generate(model: model, text: text, lang: lang, instruct: "", refAudio: wav, refText: refText, to: out)
         }
@@ -183,5 +198,36 @@ public enum LibraryGenerator {
         voices[i].samples[lang.rawValue] = rel
         try save(voices)
         return voices[i]
+    }
+}
+
+/// Jeu de l'acteur pour un texte libre : balises d'intonation que comprend Fish. Sans consigne, le jeu est déduit de la
+/// ponctuation (« ! » enjoué, « ? » interrogatif, « … » hésitant) phrase par phrase, pour ne pas lire à plat.
+public enum Delivery {
+    /// Jeu déduit de la ponctuation, en anglais, pour les modèles qui suivent une description (VoiceDesign).
+    public static func cues(_ text: String) -> String {
+        var c: [String] = []
+        if text.contains("!") { c.append("lively and emphatic on the exclamations") }
+        if text.contains("?") { c.append("rising, curious intonation on the questions") }
+        if text.contains("…") || text.contains("...") { c.append("hesitant, trailing off at the ellipses") }
+        return c.joined(separator: ", ")
+    }
+    public static func tagged(_ text: String, style: String) -> String {
+        let mood = style.split(separator: ",").prefix(3).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: ", ")
+        if text.contains("[") { return mood.isEmpty ? text : "[\(mood)] " + text }   // balises tapées à la main : respectées
+        var sentences: [String] = [], cur = ""
+        let chars = Array(text)
+        for (i, ch) in chars.enumerated() {
+            cur.append(ch)
+            if ".!?…".contains(ch), i + 1 == chars.count || chars[i + 1] == " " { sentences.append(cur); cur = "" }
+        }
+        if !cur.trimmingCharacters(in: .whitespaces).isEmpty { sentences.append(cur) }
+        let tagged = sentences.enumerated().map { (n, raw) -> String in
+            let t = raw.trimmingCharacters(in: .whitespaces)
+            let auto = t.hasSuffix("...") || t.hasSuffix("…") ? "hesitant, trailing off" : t.hasSuffix("!") ? "excited, emphatic" : t.hasSuffix("?") ? "curious, rising intonation" : ""
+            let tag = n == 0 ? [mood, auto].filter { !$0.isEmpty }.joined(separator: ", ") : auto
+            return tag.isEmpty ? t : "[\(tag)] " + t
+        }
+        return tagged.joined(separator: " ")
     }
 }
