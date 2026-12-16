@@ -1082,7 +1082,7 @@ struct ModelsView: View {
     @State private var toRemove: TTSModel?
     var body: some View {
         Page {
-            HStack(spacing: 10) { Title(text: L.t("mod.title")); Spacer(); Button(L.t("mod.verify")) { s.engineInstalled = Engine.installed; s.objectWillChange.send() }.buttonStyle(FlatButton()) }
+            HStack(spacing: 10) { Title(text: L.t("mod.title")); Spacer(); Button(L.t("mod.verify")) { s.rescanModels() }.buttonStyle(FlatButton()) }
             Text(L.t("mod.sub")).font(.system(size: 12)).foregroundStyle(Flat.text2)
             ScrollView(showsIndicators: false) { VStack(spacing: 8) {
                 // Deux groupes : ce dont l'appli a besoin, puis ce qui se choisit selon l'usage.
@@ -1102,17 +1102,18 @@ struct ModelsView: View {
         Header(title: L.t(key)).frame(maxWidth: .infinity, alignment: .leading).padding(.top, engine ? 2 : 10)
         if engine { row(letter: "E", title: L.t("mod.engine"), sub: "uv · Python 3.12 · mlx-audio · yt-dlp", ok: s.engineInstalled, size: nil, action: { s.installEngine() }, label: L.t("mod.install"), enabled: !s.busy) }
         ForEach(models) { m in
-            row(letter: String(m.title.prefix(1)), title: m.title, sub: L.t("mod.d." + m.id), ok: m.upToDate, size: m.sizeGB, langs: Languages.of(m),
+            row(letter: String(m.title.prefix(1)), title: m.title, sub: L.t("mod.d." + m.id), ok: m.upToDate, size: m.sizeGB, langs: Languages.of(m), location: m.location,
                 action: { s.download(m) }, label: L.t("mod.download"), enabled: !s.busy && s.engineInstalled,
-                remove: m.essential || !m.installed ? nil : { toRemove = m })
+                remove: m.removable ? { toRemove = m } : nil)
         }
     }
-    func row(letter: String, title: String, sub: String, ok: Bool, size: Double?, langs: [Lang] = [], action: @escaping () -> Void, label: String, enabled: Bool, remove: (() -> Void)? = nil) -> some View {
+    func row(letter: String, title: String, sub: String, ok: Bool, size: Double?, langs: [Lang] = [], location: URL? = nil, action: @escaping () -> Void, label: String, enabled: Bool, remove: (() -> Void)? = nil) -> some View {
         HStack(spacing: 14) {
             Avatar(letter: letter, size: 42)
             VStack(alignment: .leading, spacing: 2) { HStack(spacing: 8) { Text(title).fontWeight(.semibold).rowName(title)
                     if !langs.isEmpty { Tag(title: L.t("mdl.langs", langs.count), color: Flat.acc).help(langs.map(\.native).joined(separator: " · ")) } }
                 Text(sub).font(.system(size: 11.5)).foregroundStyle(Flat.text2).fixedSize(horizontal: false, vertical: true)
+                if let location { Text((location.path as NSString).abbreviatingWithTildeInPath).font(.system(size: 11, design: .monospaced)).foregroundStyle(Flat.text2).lineLimit(1).truncationMode(.middle).help(location.path).textSelection(.enabled) }
                 if !langs.isEmpty { Text(langs.map(\.native).joined(separator: " · ")).font(.system(size: 11)).foregroundStyle(Flat.text2).lineLimit(1).truncationMode(.tail).help(langs.map { $0.localized }.joined(separator: ", ")) } }
             Spacer(minLength: 8)
             VStack(alignment: .leading, spacing: 4) {
@@ -1163,6 +1164,13 @@ struct SettingsView: View {
                         Divider().overlay(Flat.line)
                         line(L.t("set.library")) { Button(L.t("btn.finder")) { NSWorkspace.shared.open(Paths.home) }.buttonStyle(FlatButton(small: true)) }
                         Text(Paths.home.path).font(.system(size: 11.5, design: .monospaced)).foregroundStyle(Flat.text2).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                        Divider().overlay(Flat.line)
+                        // Dossier partagé entre les applis : choisi ici, sinon détecté (~/Modèles IA…), sinon cache Hugging Face.
+                        line(L.t("set.models")) {
+                            if ModelStore.shared.customDir != nil { Button(L.t("set.models.auto")) { s.rescanModels { ModelStore.shared.setCustomDir(nil) } }.buttonStyle(FlatButton(small: true)) }
+                            Button(L.t("set.models.choose")) { s.chooseModelsFolder() }.buttonStyle(FlatButton(small: true)).disabled(s.busy)
+                        }
+                        Text(ModelStore.shared.sharedDir.map { ($0.path as NSString).abbreviatingWithTildeInPath } ?? L.t("set.models.hf")).font(.system(size: 11.5, design: .monospaced)).foregroundStyle(Flat.text2).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                     } }
                     Card { VStack(alignment: .leading, spacing: 4) {
                         Header(title: L.t("upd.title"))

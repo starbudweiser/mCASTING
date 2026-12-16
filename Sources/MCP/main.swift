@@ -67,6 +67,8 @@ func call(_ name: String, _ a: [String: Any]) throws -> String {
     Paths.prepare(); logCall(name, a)
     InboxImporter.processAll()          // paquets déposés pendant que l'appli était fermée
     func s(_ k: String) -> String { (a[k] as? String) ?? (a[k].map { "\($0)" } ?? "") }
+    // Modèles rangés dans un dossier partagé : retrouvés avant les outils qui s'en servent.
+    if ["list_languages", "preview_voice"].contains(name) { ModelStore.shared.scan() }
     switch name {
     case "list_projects":
         return json(DataStore.projects().map { ["id": $0.id, "name": $0.name, "lang": $0.lang.rawValue, "languages": $0.languages.map(\.rawValue).joined(separator: ","), "characters": "\($0.characters.count)", "cast": "\($0.castCount)"] })

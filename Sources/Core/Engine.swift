@@ -46,12 +46,19 @@ public struct TTSModel: Identifiable, Hashable {
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cache/huggingface/hub")
         return root.appendingPathComponent("models--" + repo.replacingOccurrences(of: "/", with: "--"))
     }
-    /// Modèle à jour (dépôt actuel téléchargé).
-    public var upToDate: Bool { has(repo) }
+    /// Modèle à jour (dépôt actuel présent : dossier partagé ou cache Hugging Face).
+    public var upToDate: Bool { present(repo) }
     /// Utilisable : dépôt actuel, ou à défaut l'ancien dépôt.
-    public var installed: Bool { upToDate || legacyRepo.map(has) == true }
-    /// Dépôt passé à mlx-audio : l'actuel s'il est là, sinon l'ancien encore présent.
-    public var runRepo: String { upToDate ? repo : (legacyRepo.flatMap { has($0) ? $0 : nil } ?? repo) }
+    public var installed: Bool { upToDate || legacyRepo.map(present) == true }
+    /// Dépôt utilisé : l'actuel s'il est là, sinon l'ancien encore présent.
+    public var sourceRepo: String { upToDate ? repo : (legacyRepo.flatMap { present($0) ? $0 : nil } ?? repo) }
+    /// Passé à mlx-audio : le dossier trouvé, sinon le nom du dépôt (cache Hugging Face).
+    public var runRepo: String { let r = sourceRepo; return ModelStore.shared.cached(r)?.path ?? r }
+    /// Où se trouve le modèle utilisé (affichage).
+    public var location: URL? { installed ? (ModelStore.shared.cached(sourceRepo) ?? cacheDir(sourceRepo)) : nil }
+    /// Seules les copies du cache Hugging Face téléchargées par mCASTING peuvent être désinstallées.
+    public var removable: Bool { !essential && [repo, legacyRepo].compactMap { $0 }.contains { ModelStore.shared.isOwned($0) && FileManager.default.fileExists(atPath: cacheDir($0).path) } }
+    func present(_ repo: String) -> Bool { ModelStore.shared.cached(repo) != nil || has(repo) }
     func has(_ repo: String) -> Bool {
         let snaps = cacheDir(repo).appendingPathComponent("snapshots")
         guard let s = try? FileManager.default.contentsOfDirectory(atPath: snaps.path), let first = s.first else { return false }
@@ -115,22 +122,41 @@ public enum Engine {
         FileManager.default.createFile(atPath: Paths.engine.appendingPathComponent(".ok").path, contents: Data("1".utf8))
     }
 
-    /// Télécharge un modèle (reprise automatique par huggingface_hub) et vérifie sa présence.
+    /// Télécharge un modèle absent du Mac (reprise automatique par huggingface_hub) et vérifie sa présence.
+    /// Destination : le dossier partagé s'il y en a un, sinon le cache Hugging Face.
     public static func download(_ m: TTSModel, log: @escaping (String) -> Void) throws {
+        let store = ModelStore.shared
+        store.scan()
+        if m.upToDate { return }
         guard installed else { throw EngineError.notInstalled }
         log("Downloading \(m.title)…")
-        try run(python, ["-c", "from huggingface_hub import snapshot_download as s; s('\(m.repo)')"], log: log)
-        guard m.upToDate else { throw EngineError.failed("Verification failed for \(m.repo)") }
+        if let dir = store.downloadTarget(m.repo), let rev = ModelManifest.all[m.repo]?.revision {
+            try store.prepareTarget(dir, m.repo)
+            // Chemin et dépôt passés en arguments, jamais dans le code Python.
+            try run(python, ["-c", "import sys; from huggingface_hub import snapshot_download as s; s(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3])", m.repo, rev, dir.path], log: log)
+            guard store.register(dir, m.repo) else { throw EngineError.failed("Verification failed for \(m.repo)") }
+        } else {
+            if !FileManager.default.fileExists(atPath: m.cacheDir.path) { store.setOwned(m.repo, true) }
+            try run(python, ["-c", "import sys; from huggingface_hub import snapshot_download as s; s(sys.argv[1])", m.repo], log: log)
+            guard m.upToDate else { throw EngineError.failed("Verification failed for \(m.repo)") }
+        }
     }
 
-    /// Efface un modèle du cache Hugging Face (dépôt actuel et ancien dépôt). Jamais pendant une génération.
+    /// Efface du cache Hugging Face les copies que mCASTING a téléchargées. Les dossiers partagés ne sont jamais touchés.
+    /// Jamais pendant une génération.
     public static func uninstall(_ m: TTSModel) throws {
         try withComputeLock {
-            for repo in [m.repo, m.legacyRepo].compactMap({ $0 }) {
+            for repo in [m.repo, m.legacyRepo].compactMap({ $0 }) where ModelStore.shared.isOwned(repo) {
                 let dir = m.cacheDir(repo)
                 if FileManager.default.fileExists(atPath: dir.path) { try FileManager.default.removeItem(at: dir) }
+                ModelStore.shared.setOwned(repo, false)
             }
         }
+    }
+
+    /// Avant un calcul : le modèle est cherché puis, à défaut, téléchargé au bon endroit (mlx-audio ne choisit pas).
+    static func ensure(_ m: TTSModel) throws {
+        if !m.installed { try download(m, log: { _ in }) }
     }
 
     /// Ajoute yt-dlp à un moteur déjà installé (liens web).
@@ -163,6 +189,7 @@ public enum Engine {
     public static func generate(model: TTSModel, text: String, lang: Lang, instruct: String, voice: String? = nil,
                                 refAudio: URL? = nil, refText: String? = nil, extra: [String] = [], to out: URL) throws -> TimeInterval {
         guard installed else { throw EngineError.notInstalled }
+        try ensure(model)
         return try withComputeLock {
             let t0 = Date()
             let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mcasting-\(UUID().uuidString)")
@@ -192,11 +219,12 @@ public enum Engine {
     @discardableResult
     public static func generateSFX(model: TTSModel, caption: String, seconds: Int, seed: Int, to out: URL) throws -> TimeInterval {
         guard installed else { throw EngineError.notInstalled }
+        try ensure(model)
         return try withComputeLock {
             let t0 = Date()
             let wav = FileManager.default.temporaryDirectory.appendingPathComponent("mcasting-sfx-\(UUID().uuidString).wav")
             defer { try? FileManager.default.removeItem(at: wav) }
-            try run(python, ["-m", "mlx_audio.music.generate", "--model", model.repo, "--caption", caption, "--duration", String(seconds), "--seed", String(seed), "--output", wav.path])
+            try run(python, ["-m", "mlx_audio.music.generate", "--model", model.runRepo, "--caption", caption, "--duration", String(seconds), "--seed", String(seed), "--output", wav.path])
             try FileManager.default.createDirectory(at: out.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? FileManager.default.removeItem(at: out)
             try run(URL(fileURLWithPath: "/usr/bin/afconvert"), ["-f", "m4af", "-d", "aac", wav.path, out.path])

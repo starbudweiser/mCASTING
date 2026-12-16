@@ -46,8 +46,10 @@ public enum VoiceCloning {
         guard Engine.installed else { throw EngineError.notInstalled }
         let out = FileManager.default.temporaryDirectory.appendingPathComponent("mcasting-stt-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(atPath: out.path + ".txt") }
+        let whisper = TTSModel.find("whisper")!
+        try Engine.ensure(whisper)
         _ = try Engine.withComputeLock {
-            try Engine.run(Engine.python, ["-m", "mlx_audio.stt.generate", "--model", TTSModel.find("whisper")!.repo,
+            try Engine.run(Engine.python, ["-m", "mlx_audio.stt.generate", "--model", whisper.runRepo,
                                            "--audio", wav.path, "--output-path", out.path, "--format", "txt"] + (lang.map { ["--language", $0.rawValue] } ?? []))
         }
         return ((try? String(contentsOfFile: out.path + ".txt", encoding: .utf8)) ?? "").trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "«»\"“”")))

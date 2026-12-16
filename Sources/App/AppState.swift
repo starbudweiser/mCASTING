@@ -113,6 +113,7 @@ final class AppState: ObservableObject {
 
     func start() {
         Paths.prepare(); reload(force: true)
+        rescanModels()
         if CommandLine.arguments.contains("--demo-busy") { busyFlag = true; task = "library" }      // essais d'interface : calcul simulé
         if voices.isEmpty { voices = (try? LibraryGenerator.ensureCatalog()) ?? [] }
         if CommandLine.arguments.contains("--demo-multi") { multi = Set((project?.characters ?? []).prefix(4).map(\.id)) }   // essais d'interface : sélection multiple
@@ -290,6 +291,19 @@ final class AppState: ObservableObject {
     }
     func installEngine() { run("engine") { log in try Engine.install(log: log) } }
     func download(_ m: TTSModel) { run(m.title) { log in try Engine.download(m, log: log) } }
+    /// Cherche les modèles déjà présents sur le Mac (empreintes en arrière-plan), puis rafraîchit l'affichage.
+    func rescanModels(_ work: @escaping @Sendable () -> Void = { ModelStore.shared.scan() }) {
+        DispatchQueue.global(qos: .utility).async {
+            work()
+            Task { @MainActor in let a = AppState.shared; a.engineInstalled = Engine.installed; a.objectWillChange.send() }
+        }
+    }
+    func chooseModelsFolder() {
+        let p = NSOpenPanel()
+        p.canChooseDirectories = true; p.canChooseFiles = false; p.canCreateDirectories = true
+        p.directoryURL = ModelStore.shared.sharedDir
+        if p.runModal() == .OK, let u = p.url { rescanModels { ModelStore.shared.setCustomDir(u) } }
+    }
     func uninstall(_ m: TTSModel) { run(m.title) { _ in try Engine.uninstall(m) } }
     func generateLibrary() {
         run("library") { log in
