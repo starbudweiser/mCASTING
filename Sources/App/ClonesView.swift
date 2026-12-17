@@ -30,7 +30,7 @@ struct ClonesView: View {
             (gender == nil || v.gender == gender) && (lang == nil || v.samples[lang!] != nil) &&
             tags.allSatisfy { (v.tags ?? []).contains($0) } &&
             (usage == 0 || (usage == 1) == (u[v.id] != nil)) &&
-            (q.isEmpty || [v.name, v.character ?? "", v.originTitle ?? "", (v.tags ?? []).joined(separator: " ")].joined(separator: " ").lowercased().contains(q))
+            (q.isEmpty || [v.name, v.character ?? "", v.person ?? "", v.originTitle ?? "", (v.tags ?? []).joined(separator: " ")].joined(separator: " ").lowercased().contains(q))
         }.sorted { ($0.originTitle ?? "~", $0.name) < ($1.originTitle ?? "~", $1.name) }
     }
     var groups: [(String, [Voice])] {
@@ -202,7 +202,7 @@ struct CloneRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(v.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(hover ? Flat.brand : Flat.text)
                     .animation(.easeOut(duration: 0.12), value: hover).rowName(v.name)
-                Text(([v.character, L.t("g.\(v.gender.rawValue)")].compactMap { $0 } + [duration].compactMap { $0 }).joined(separator: " · "))
+                Text(([v.character, v.person, L.t("g.\(v.gender.rawValue)")].compactMap { $0 } + [duration].compactMap { $0 }).joined(separator: " · "))
                     .font(.system(size: 11.5)).foregroundStyle(Flat.text2).lineLimit(1)
             }.frame(minWidth: full ? 170 : 110, maxWidth: 260, alignment: .leading)
             HStack(spacing: 3) { ForEach(v.samples.keys.sorted(), id: \.self) { Tag(title: $0.uppercased()) } }.frame(width: 34, alignment: .leading)
@@ -249,6 +249,7 @@ struct CloneSheet: View {
     @ObservedObject var s = AppState.shared
     @State private var name = ""
     @State private var character = ""
+    @State private var person = ""
     @State private var title = ""
     @State private var newTag = ""
     @State private var line = ""
@@ -259,6 +260,7 @@ struct CloneSheet: View {
             Header(title: L.t("lib.sheet") + " · " + v.name)
             label(L.t("clone.name")); TextField("", text: $name).flatField().onSubmit(save)
             label(L.t("clones.character")); TextField(L.t("clones.character.ph"), text: $character).flatField().onSubmit(save)
+            label(L.t("clones.person")); TextField(L.t("clones.person.ph"), text: $person).flatField().onSubmit(save)
             label(L.t("clones.source"))
             Flow(spacing: 5) { ForEach(ClonesView.kinds, id: \.self) { k in Button { edit { $0.sourceKind = k } } label: { Chip(title: L.t("kind." + k), on: v.sourceKind == k || (v.sourceKind == nil && v.originKind == k)) }.buttonStyle(.plain) } }
             HStack(spacing: 6) {
@@ -307,12 +309,12 @@ struct CloneSheet: View {
             Button(L.t("clones.choose", c.name)) { s.choose(voice: v.id) }.buttonStyle(FlatButton(primary: true, shrink: shrink)).disabled(c.voiceID == v.id).help(L.t("clones.choose", c.name))
         }
     }
-    func load() { name = v.name; character = v.character ?? ""; title = v.originTitle ?? ""; line = Catalog.sample(for: v, lang: v.timbreLang) }
+    func load() { name = v.name; character = v.character ?? ""; person = v.person ?? ""; title = v.originTitle ?? ""; line = Catalog.sample(for: v, lang: v.timbreLang) }
     /// Enregistre les champs texte modifiés (à la validation, au changement de voix ou en quittant l'écran).
     func save() {
-        let n = name.trimmingCharacters(in: .whitespaces), c = character.trimmingCharacters(in: .whitespaces), t = title.trimmingCharacters(in: .whitespaces)
-        guard n != v.name || c != (v.character ?? "") || t != (v.originTitle ?? "") else { return }
-        edit { if !n.isEmpty { $0.name = n }; $0.character = c.isEmpty ? nil : c; $0.sourceTitle = t.isEmpty ? nil : t; if $0.sourceKind == nil, !t.isEmpty { $0.sourceKind = $0.originKind == "none" ? "other" : $0.originKind } }
+        let n = name.trimmingCharacters(in: .whitespaces), c = character.trimmingCharacters(in: .whitespaces), p = person.trimmingCharacters(in: .whitespaces), t = title.trimmingCharacters(in: .whitespaces)
+        guard n != v.name || c != (v.character ?? "") || p != (v.person ?? "") || t != (v.originTitle ?? "") else { return }
+        edit { if !n.isEmpty { $0.name = n }; $0.character = c.isEmpty ? nil : c; $0.person = p.isEmpty ? nil : p; $0.sourceTitle = t.isEmpty ? nil : t; if $0.sourceKind == nil, !t.isEmpty { $0.sourceKind = $0.originKind == "none" ? "other" : $0.originKind } }
     }
     func edit(_ f: @escaping (inout Voice) -> Void) { s.editVoice(v.id, f) }
     func label(_ t: String) -> some View { Text(t).font(.system(size: 11.5)).foregroundStyle(Flat.text2).padding(.top, 2) }

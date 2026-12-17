@@ -23,6 +23,7 @@ public struct Voice: Codable, Identifiable, Hashable {
     public var remoteVoice: String? // nom de la voix sur le serveur, ou identifiant de voix ElevenLabs
     // Voix clonées : fiche de classement (bibliothèque « Voix clonées »)
     public var character: String?   // personnage d'origine (« Guybrush Threepwood »)
+    public var person: String?      // personne dont la voix est clonée (acteur, doubleur, locuteur)
     public var sourceKind: String?  // game / film / series / other
     public var sourceTitle: String? // « Escape from Monkey Island »
     public var tags: [String]?      // étiquettes libres (Héros, Pirate…)

@@ -902,6 +902,7 @@ struct CloneView: View {
     @State private var dropping = false
     @State private var toDelete: Voice?
     @State private var character = ""
+    @State private var person = ""
     @State private var srcKind = "other"
     @State private var srcTitle = ""
     /// Langue parlée dans l'extrait : "" = langue principale du projet (par défaut), "auto" = détection par Whisper,
@@ -954,6 +955,9 @@ struct CloneView: View {
                             Picker("", selection: $gender) { ForEach(Gender.allCases, id: \.self) { Text(L.t("g.\($0.rawValue)")).tag($0) } }.frame(width: 130) }
                         HStack {
                             TextField(L.t("clones.character.ph"), text: $character).flatField()
+                            TextField(L.t("clones.person.ph"), text: $person).flatField()
+                        }
+                        HStack {
                             Picker("", selection: $srcKind) { ForEach(ClonesView.kinds, id: \.self) { Text(L.t("kind." + $0)).tag($0) } }.frame(width: 120)
                             TextField(L.t("clones.title.ph"), text: $srcTitle).flatField()
                         }
@@ -1070,8 +1074,8 @@ struct CloneView: View {
             return
         }
         Task { do { let p = try await prepared(); try VoiceCloning.register(name: name, gender: gender, prepared: p, refText: transcript, lang: spokenLang ?? Languages.detect(transcript) ?? s.project?.lang ?? .fr,
-                                                                                                  character: character, sourceKind: srcTitle.isEmpty ? nil : srcKind, sourceTitle: srcTitle)
-            s.reload(force: true); working = false; message = L.t("clone.done"); source = nil; name = ""; transcript = ""; consent = false; character = "" }
+                                                                                                  character: character, person: person, sourceKind: srcTitle.isEmpty ? nil : srcKind, sourceTitle: srcTitle)
+            s.reload(force: true); working = false; message = L.t("clone.done"); source = nil; name = ""; transcript = ""; consent = false; character = ""; person = "" }
             catch { working = false; message = error.localizedDescription } }
     }
 }
