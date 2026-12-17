@@ -903,6 +903,7 @@ struct CloneView: View {
     @State private var toDelete: Voice?
     @State private var character = ""
     @State private var person = ""
+    @State private var dubber = ""
     @State private var srcKind = "other"
     @State private var srcTitle = ""
     /// Langue parlée dans l'extrait : "" = langue principale du projet (par défaut), "auto" = détection par Whisper,
@@ -956,6 +957,7 @@ struct CloneView: View {
                         HStack {
                             TextField(L.t("clones.character.ph"), text: $character).flatField()
                             TextField(L.t("clones.person.ph"), text: $person).flatField()
+                            TextField(L.t("clones.dubber.ph"), text: $dubber).flatField()
                         }
                         HStack {
                             Picker("", selection: $srcKind) { ForEach(ClonesView.kinds, id: \.self) { Text(L.t("kind." + $0)).tag($0) } }.frame(width: 120)
@@ -1074,8 +1076,8 @@ struct CloneView: View {
             return
         }
         Task { do { let p = try await prepared(); try VoiceCloning.register(name: name, gender: gender, prepared: p, refText: transcript, lang: spokenLang ?? Languages.detect(transcript) ?? s.project?.lang ?? .fr,
-                                                                                                  character: character, person: person, sourceKind: srcTitle.isEmpty ? nil : srcKind, sourceTitle: srcTitle)
-            s.reload(force: true); working = false; message = L.t("clone.done"); source = nil; name = ""; transcript = ""; consent = false; character = ""; person = "" }
+                                                                                                  character: character, person: person, dubber: dubber, sourceKind: srcTitle.isEmpty ? nil : srcKind, sourceTitle: srcTitle)
+            s.reload(force: true); working = false; message = L.t("clone.done"); source = nil; name = ""; transcript = ""; consent = false; character = ""; person = ""; dubber = "" }
             catch { working = false; message = error.localizedDescription } }
     }
 }

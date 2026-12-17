@@ -29,8 +29,8 @@ let tools: [[String: Any]] = [
     ["name": "list_characters", "description": "List characters of a project with their cast voice.", "inputSchema": schema(["project": "Project name or id"], required: ["project"])],
     ["name": "search_voices", "description": "Search the voice library. Filters: gender (man|woman|child|animal|creature), age, pitch (low|medium|high), tone, species, text, lang (ISO 639-1: voices with a ready sample in that language), limit. Cloned voices: cloned=true, source (title of the game, film or series), source_kind (game|film|series|other), character (original character), tags (comma-separated).",
      "inputSchema": schema(["gender": "", "age": "", "pitch": "", "tone": "", "species": "", "text": "free text", "lang": "", "limit": "default 20", "cloned": "true = cloned voices only", "source": "", "source_kind": "", "character": "", "tags": ""])],
-    ["name": "update_voice", "description": "Complete the record of a cloned voice: name, character (original character), person (person whose voice is cloned: actor, voice actor, speaker), source_kind (game|film|series|other), source (title), gender, tags (comma-separated, replaces the list).",
-     "inputSchema": schema(["voice_id": "Voice id", "name": "", "character": "", "person": "", "source_kind": "", "source": "", "gender": "", "tags": ""], required: ["voice_id"])],
+    ["name": "update_voice", "description": "Complete the record of a cloned voice: name, character (original character), person (person whose voice is cloned: actor, voice actor, speaker), dubber (voice actor who dubs the character in the user's language), source_kind (game|film|series|other), source (title), gender, tags (comma-separated, replaces the list).",
+     "inputSchema": schema(["voice_id": "Voice id", "name": "", "character": "", "person": "", "dubber": "", "source_kind": "", "source": "", "gender": "", "tags": ""], required: ["voice_id"])],
     ["name": "set_casting", "description": "Assign a voice to a character (and an optional emotion style).",
      "inputSchema": schema(["project": "Project name or id", "character": "Character name or id", "voice_id": "Voice id", "style": "Emotion/delivery"], required: ["project", "character", "voice_id"])],
     ["name": "unset_casting", "description": "Remove the voice cast for a character (and its emotion style): the character shows as uncast in the app.",
@@ -129,13 +129,14 @@ func call(_ name: String, _ a: [String: Any]) throws -> String {
         }.prefix(Int(s("limit")) ?? 20)
         return json(out.map { v -> [String: String] in
             var d = ["id": v.id, "name": v.name, "gender": v.gender.rawValue, "age": v.age, "pitch": v.pitch, "tone": v.tone, "recipe": v.recipe]
-            if v.isClone { d["cloned"] = "true"; d["character"] = v.character ?? ""; d["person"] = v.person ?? ""; d["source"] = v.originTitle ?? ""; d["source_kind"] = v.originKind; d["tags"] = (v.tags ?? []).joined(separator: ","); d["ref_text"] = v.refText ?? "" }
+            if v.isClone { d["cloned"] = "true"; d["character"] = v.character ?? ""; d["person"] = v.person ?? ""; d["dubber"] = v.dubber ?? ""; d["source"] = v.originTitle ?? ""; d["source_kind"] = v.originKind; d["tags"] = (v.tags ?? []).joined(separator: ","); d["ref_text"] = v.refText ?? "" }
             return d
         })
     case "update_voice":
         try VoiceCloning.updateInfo(id: s("voice_id")) { v in
             if !s("name").isEmpty { v.name = s("name") }
             if a["character"] != nil { v.character = s("character").isEmpty ? nil : s("character") }
+            if a["dubber"] != nil { v.dubber = s("dubber").isEmpty ? nil : s("dubber") }
             if a["person"] != nil { v.person = s("person").isEmpty ? nil : s("person") }
             if !s("source_kind").isEmpty { v.sourceKind = s("source_kind") }
             if a["source"] != nil { v.sourceTitle = s("source").isEmpty ? nil : s("source") }
