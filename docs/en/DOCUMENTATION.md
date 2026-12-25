@@ -36,7 +36,7 @@ Related documents:
 
 ## 1. Installation
 
-**Requirements:** a Mac with Apple silicon (M1 or later), macOS 15 or later. Leave disk space for the models (3 to 30 GB depending on your choices) and the library (about 1 GB).
+**Requirements:** a Mac with Apple silicon (M1 or later), macOS 15 or later. Leave disk space for the models (3 to 30 GB depending on your choices) and the library (about 40 MB for two languages).
 
 1. Download the latest version from the GitHub releases page: `github.com/starbudweiser/mCASTING/releases`.
 2. Unzip it and move `mCASTING.app` to your Applications folder.
@@ -140,7 +140,7 @@ The **TTS models** page shows the local engine and each model, with its state (i
 | Name in the guide | Model | Size | Languages | Strength |
 |---|---|---|---|---|
 | Voice creator | Qwen3-TTS VoiceDesign | 3.1 GB | 10 | Builds the library from descriptions. |
-| Natural voice | Qwen3-TTS Base | 3.1 GB | 10 | Versatile and fast, recommended by default. |
+| Natural voice | Qwen3-TTS Base | 4.2 GB | 10 | Versatile and fast, recommended by default. |
 | Actor voice | Fish Audio Drama 3 | 22 GB | 13 | The most lively and moving, slower. |
 | Expressive voice | Chatterbox multilingual | 2.7 GB | 23 | Very demonstrative, ideal for animation. |
 | Fast voice | OmniVoice | 1.3 GB | 23 | Light, for smaller Macs. |
@@ -212,7 +212,7 @@ mCASTING includes an MCP server (`mcasting-mcp`). The exact command to declare i
 claude mcp add mcasting -- "/Applications/mCASTING.app/Contents/MacOS/mcasting-mcp"
 ```
 
-Tools: `get_import_guide`, `import_project`, `export_project`, `list_projects`, `list_languages`, `create_project`, `set_project_languages`, `add_characters`, `list_characters`, `search_voices`, `set_casting`, `unset_casting`, `preview_voice`, `write_casting`. Incoming calls are listed in the Settings log. `list_languages` gives the languages a project can use and those any voice can be heard in; `preview_voice` accepts any of them.
+Tools: `get_import_guide`, `import_project`, `export_project`, `list_projects`, `list_languages`, `create_project`, `set_project_languages`, `add_characters`, `list_characters`, `search_voices`, `set_casting`, `unset_casting`, `preview_voice`, `write_casting`, `update_voice` and, for the line database, `list_line_sources`, `search_lines`, `get_line`, `assign_line`, `unassign_line`. Incoming calls are listed in the Settings log. `list_languages` gives the languages a project can use and those any voice can be heard in; `preview_voice` accepts any of them.
 
 ## 13. Settings and updates
 
@@ -223,7 +223,7 @@ Tools: `get_import_guide`, `import_project`, `export_project`, `list_projects`, 
 
 ## 14. Data, privacy and rights
 
-- Everything is stored on your Mac, in `~/Library/Application Support/mCASTING/`: projects, library, audio samples, engine and models.
+- Everything is stored on your Mac, in `~/Library/Application Support/mCASTING/`: projects, library, audio samples and engine. Models go to the Hugging Face cache or to your shared models folder.
 - Nothing is sent online except what you trigger: model downloads from Hugging Face, a web link to clone, the voice server you chose, and ElevenLabs if you use it.
 - Keys (server, ElevenLabs) are kept in the macOS Keychain, never in files.
 - You are responsible for the rights to the voices you clone or import. Some models have their own license: Fish Audio Drama 3, for example, requires attribution for commercial use.
