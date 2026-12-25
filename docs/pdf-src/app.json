@@ -16,6 +16,8 @@
   "sortie": "../pdf",
   "documents": [
     "developpement",
-    "interface"
+    "interface",
+    "presentation",
+    "guide"
   ]
 }
