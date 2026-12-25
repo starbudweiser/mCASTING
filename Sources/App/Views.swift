@@ -806,7 +806,7 @@ struct Sheet: View {
             Header(title: L.t("lib.sheet") + " · " + v.name)
             Text(L.t("lib.recipe")).font(.system(size: 11.5)).foregroundStyle(Flat.text2)
             Text(v.recipe).font(.system(size: 11.5, design: .monospaced)).padding(10).frame(maxWidth: .infinity, alignment: .leading).background(Flat.ctl, in: RoundedRectangle(cornerRadius: Flat.rc, style: .continuous))
-            kv(L.t("lib.engine"), v.engine == "qwen3-base" ? "Qwen3 Base" : "Qwen3 VoiceDesign")
+            kv(L.t("lib.engine"), v.engine == "elevenlabs" ? "ElevenLabs" : v.engine == "server" ? (v.remoteModel ?? "—") : v.engine == "qwen3-base" ? "Qwen3 Base" : "Qwen3 VoiceDesign")
             kv(L.t("lib.samples"), s.filterLangs.map { $0.rawValue.uppercased() + (v.samples[$0.rawValue] != nil ? " ✓" : " –") }.joined(separator: " · "))
             kv(L.t("lib.usedin"), names.isEmpty ? "—" : names)
             Header(title: L.t("lib.test")).padding(.top, 6)
@@ -850,7 +850,7 @@ struct GenerationView: View {
             }
             HStack(spacing: 10) {
                 stat("\(done) / \(s.totalSamples)", L.t("gen.samples")); stat("\(done * 100 / total) %", L.t("gen.progress"))
-                stat(left == 0 ? "—" : time, L.t("gen.left", s.avg)); stat("\(sizeMB) Mo", "audio")
+                stat(left == 0 ? "—" : time, L.t("gen.left", s.avg)); stat(L.t("su.l.mb", sizeMB), "audio")
             }
             Card { Bar2(value: Double(done) / Double(total), height: 10) }
             LibraryLangsCard()
@@ -1123,7 +1123,7 @@ struct ModelsView: View {
                 if !langs.isEmpty { Text(langs.map(\.native).joined(separator: " · ")).font(.system(size: 11)).foregroundStyle(Flat.text2).lineLimit(1).truncationMode(.tail).help(langs.map { $0.localized }.joined(separator: ", ")) } }
             Spacer(minLength: 8)
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) { Tag(title: ok ? L.t("mod.installed") : L.t("mod.notinstalled"), color: ok ? Flat.ok : Flat.warn); if let size { Text(String(format: "%.1f GB", size)).font(.system(size: 11.5)).foregroundStyle(Flat.text2) } }
+                HStack(spacing: 6) { Tag(title: ok ? L.t("mod.installed") : L.t("mod.notinstalled"), color: ok ? Flat.ok : Flat.warn); if let size { Text(L.t("su.c.size", size)).font(.system(size: 11.5)).foregroundStyle(Flat.text2) } }
                 Bar2(value: ok ? 1 : 0)
             }.frame(width: 170)
             HStack(spacing: 10) {

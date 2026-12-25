@@ -90,12 +90,15 @@ public enum InboxImporter {
             voice.tags = v.tags; voice.added = Date()
             var all = DataStore.voices()
             if let i = all.firstIndex(where: { $0.custom && $0.name == v.name && $0.source == origin }) {   // même voix renvoyée : on la remplace
-                voice.id = all[i].id
-                let old = all[i].refAudio; voice.tags = voice.tags ?? all[i].tags; all[i] = voice
-                all[i].samples = [lang.rawValue: rel]
-                if let old, old != rel { try? FileManager.default.removeItem(at: Paths.audio.appendingPathComponent(old)) }
-            } else { all.append(voice) }
-            try DataStore.saveVoices(all)
+                let old = all[i]
+                voice.id = old.id
+                // Le paquet ne connaît pas la fiche remplie dans l'appli : elle est gardée.
+                voice.tags = voice.tags ?? old.tags; voice.character = voice.character ?? old.character
+                voice.person = old.person; voice.dubber = old.dubber
+                all[i] = voice
+                try DataStore.saveVoices(all)
+                VoiceCloning.removeFiles(of: old, keeping: all.filter { $0.id != voice.id } + [voice])   // ancien extrait et écoutes faites avec lui
+            } else { all.append(voice); try DataStore.saveVoices(all) }
             return Imported(kind: "voice", title: title, count: 1, voiceName: v.name, app: m.origin?["app"])
         case "lines":
             let ls = m.lines ?? []

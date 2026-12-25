@@ -93,7 +93,7 @@ public enum VoiceCloning {
     }
 
     /// Efface les extraits d'une voix qui ne servent plus à aucune autre, et ses écoutes en cache.
-    private static func removeFiles(of v: Voice, keeping all: [Voice]) {
+    static func removeFiles(of v: Voice, keeping all: [Voice]) {
         let shared = Set(all.flatMap { Array($0.samples.values) + [$0.refAudio].compactMap { $0 } })
         let fm = FileManager.default
         for rel in Set(Array(v.samples.values) + [v.refAudio].compactMap { $0 }) where !shared.contains(rel) && !rel.contains("..") {

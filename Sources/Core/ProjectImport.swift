@@ -129,14 +129,27 @@ public enum ProjectImport {
             var format = "mcasting-project/1"; var name: String; var lang: String; var languages: [String]; var folder: String?
             var characters: [C]
             struct C: Encodable {
-                var id: String?, name: String, role: String, notes: String?, line_count: Int?, lines: [String]
+                var id: String?, name: String, role: String, kind: String?, notes: String?, line_count: Int?, lines: Lines
                 var current_voice: Cur?; var cast: Cast?
                 struct Cur: Encodable { var description: String?, engine: String?; var samples: [S]; struct S: Encodable { var file: String; var text: String? } }
                 struct Cast: Encodable { var voice_id: String, voice_name: String?, style: String }
+                enum Lines: Encodable {
+                    case list([String]), byLang([String: [String]])
+                    func encode(to e: Encoder) throws {
+                        var c = e.singleValueContainer()
+                        switch self { case .list(let a): try c.encode(a); case .byLang(let m): try c.encode(m) }
+                    }
+                }
             }
         }
+        // Répliques dans toutes les langues connues, pour qu'un export réimporté ne perde rien.
+        func lines(_ c: Character) -> Out.C.Lines {
+            guard var m = c.altLines, !m.isEmpty else { return .list(c.lines) }
+            if !c.lines.isEmpty { m[p.lang.rawValue] = c.lines }
+            return .byLang(m)
+        }
         let o = Out(name: p.name, lang: p.lang.rawValue, languages: p.languages.map(\.rawValue), folder: p.folder, characters: p.characters.map { c in
-            .init(id: c.key, name: c.name, role: c.role, notes: c.notes, line_count: c.lineCount, lines: c.lines,
+            .init(id: c.key, name: c.name, role: c.role, kind: c.kind, notes: c.notes, line_count: c.lineCount, lines: lines(c),
                   current_voice: c.current.map { .init(description: $0.description, engine: $0.engine, samples: $0.samples.map { .init(file: $0.file, text: $0.text) }) },
                   cast: c.voiceID.map { v in .init(voice_id: v, voice_name: voices.first { $0.id == v }?.name, style: c.style) })
         })
