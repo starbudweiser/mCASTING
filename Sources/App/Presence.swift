@@ -60,16 +60,7 @@ final class Presence: NSObject {
 
     /// Clic (gauche ou droit) : menu, ouvert juste sous l'icône, sur l'écran de l'icône.
     @objc private func clicked() {
-        guard let b = item?.button else { return }
-        let menu = makeMenu()
-        if let w = b.window {
-            let r = w.convertToScreen(b.convert(b.bounds, to: nil))
-            var x = r.minX
-            if let sc = w.screen ?? NSScreen.screens.first(where: { $0.frame.intersects(r) }) { x = min(max(x, sc.frame.minX), sc.frame.maxX - menu.size.width - 4) }
-            menu.popUp(positioning: nil, at: NSPoint(x: x, y: r.minY - 4), in: nil)
-        } else {
-            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: b.isFlipped ? b.bounds.maxY + 4 : -4), in: b)
-        }
+        item?.socleShow(makeMenu())
     }
 
     private func makeMenu() -> NSMenu {
